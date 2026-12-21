@@ -1,0 +1,1483 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+<meta name="color-scheme" content="dark" />
+<meta name="theme-color" content="#080807" />
+<meta name="description" content="Black Box Agent — a working website whose spider routes one question across Web 1.0, 2.0 and 3.0, searches your own files, plugs into your LLM, and brings back cited evidence." />
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 34 38'%3E%3Cg fill='%23080807' stroke='%23ff7a1a' stroke-width='2' stroke-linejoin='round'%3E%3Cpath d='M17 1 33 10 17 19 1 10Z'/%3E%3Cpath d='M1 10 17 19 17 37 1 28Z'/%3E%3Cpath d='M33 10 17 19 17 37 33 28Z'/%3E%3C/g%3E%3C/svg%3E" />
+<title>Black Box Agent — one spider, three webs, cited answers</title>
+<link rel="preconnect" href="https://fonts.googleapis.com" />
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+<link href="https://fonts.googleapis.com/css2?family=Archivo:wght@400;500;600;800;900&family=IBM+Plex+Mono:wght@400;500;600&display=swap" rel="stylesheet" />
+<style>
+  :root{
+    --bg:#080807; --panel:#100f0e; --panel2:#151312; --ink:#f2efe8; --muted:#a49d90; --faint:#6d665a;
+    --line:#28241d; --orange:#ff7a1a; --copper:#d97a36;
+    --w1:#e9c46a; --w2:#2ec4b6; --w3:#a78bfa; --mine:#ff7a1a; --ok:#57d977; --bad:#ff6b5e;
+    --mono:"IBM Plex Mono",ui-monospace,Menlo,monospace;
+    --sans:"Archivo",system-ui,-apple-system,sans-serif;
+  }
+  *{box-sizing:border-box}
+  html{scroll-behavior:smooth}
+  body{margin:0;background:var(--bg);color:var(--ink);font-family:var(--sans);line-height:1.55;
+    padding-bottom:max(env(safe-area-inset-bottom,0px),var(--bottom-padding,0px));
+    background-image:radial-gradient(circle at 1px 1px,#1d1a15 1px,transparent 0);background-size:26px 26px}
+  button,input,select,textarea{font-family:inherit}
+  button{cursor:pointer}
+  a{color:var(--orange)}
+  :focus-visible{outline:2px solid var(--orange);outline-offset:2px}
+  .wrap{max-width:1160px;margin:0 auto;padding:0 20px}
+  .mono{font-family:var(--mono)}
+  section{scroll-margin-top:76px}
+
+  /* ---------- top nav ---------- */
+  .nav{position:sticky;top:0;z-index:20;background:rgba(8,8,7,.9);backdrop-filter:blur(10px);
+    border-bottom:1px solid var(--line)}
+  .navin{display:flex;align-items:center;gap:14px;padding:10px 0;flex-wrap:wrap}
+  .wordmark{font-weight:900;letter-spacing:.02em;font-size:15px;white-space:nowrap}
+  .wordmark span{color:var(--orange)}
+  .nav .ver{font-family:var(--mono);font-size:11px;color:var(--muted);border:1px solid var(--line);
+    padding:3px 8px;border-radius:999px}
+  .nav .ver b{color:var(--ok);font-weight:600}
+  .navlinks{display:flex;gap:2px;flex-wrap:wrap;margin-left:auto}
+  .navlinks a{color:var(--muted);text-decoration:none;font-size:14px;font-weight:600;
+    padding:9px 12px;border-radius:9px;min-height:40px;display:inline-flex;align-items:center}
+  .navlinks a:hover{color:var(--ink);background:var(--panel2)}
+  .navlinks a.go{color:#140900;background:var(--orange)}
+  .navlinks a.go:hover{background:#ff8b38}
+
+  /* ---------- hero ---------- */
+  .hero{display:grid;grid-template-columns:minmax(0,1.05fr) minmax(0,.95fr);gap:30px;align-items:center;padding:38px 0 8px}
+  h1{font-size:clamp(38px,6vw,64px);line-height:.98;letter-spacing:-.025em;font-weight:900;margin:0 0 16px}
+  h1 .o{color:var(--orange)}
+  .lede{color:var(--muted);font-size:17px;max-width:35em;margin:0 0 20px}
+  .lede b{color:var(--ink);font-weight:600}
+  .stats{display:flex;gap:26px;flex-wrap:wrap}
+  .stats div b{display:block;font-size:26px;font-weight:900;letter-spacing:-.02em;line-height:1.1}
+  .stats div span{font-family:var(--mono);font-size:11px;color:var(--faint)}
+  .straight{border:1px solid var(--line);border-radius:12px;background:var(--panel);padding:14px 16px;
+    color:var(--muted);font-size:14px;margin:22px 0 0;max-width:38em}
+  .straight b{color:var(--w1)}
+  .webbox svg{width:100%;height:auto;display:block}
+  .webcap{font-family:var(--mono);font-size:11.5px;color:var(--faint);text-align:center;margin:2px 0 0}
+  .webcap .a{color:var(--w1)} .webcap .b{color:var(--w2)} .webcap .c{color:var(--w3)}
+
+  /* ---------- console ---------- */
+  .console{background:var(--panel);border:1px solid var(--line);border-radius:18px;padding:16px;
+    box-shadow:0 24px 60px rgba(0,0,0,.55);margin:18px 0 14px}
+  .console .row{display:flex;gap:8px}
+  .console input[type=text]{flex:1;min-width:0;background:#0a0908;border:1px solid var(--line);border-radius:12px;
+    color:var(--ink);font-size:17px;padding:14px 16px;min-height:58px;outline:none}
+  .console input[type=text]:focus{border-color:var(--copper)}
+  .console input::placeholder,textarea::placeholder{color:var(--faint)}
+  .crawl{background:var(--orange);color:#140900;border:0;border-radius:12px;font-weight:800;font-size:15.5px;
+    padding:0 24px;min-height:58px;white-space:nowrap}
+  .crawl:hover{background:#ff8b38}
+  .crawl[disabled]{opacity:.55;cursor:wait}
+  .controls{display:flex;flex-wrap:wrap;gap:8px 22px;align-items:center;padding:14px 2px 2px}
+  .ctl{display:flex;align-items:center;gap:6px;flex-wrap:wrap}
+  .ctl > span{font-family:var(--mono);font-size:11px;color:var(--faint);margin-right:2px}
+  .tog{background:transparent;border:1px solid var(--line);color:var(--faint);border-radius:999px;
+    font-family:var(--mono);font-size:12.5px;padding:8px 13px;min-height:38px}
+  .tog[aria-pressed=true]{color:var(--ink);border-color:#4a4033;background:#191612}
+  .tog[data-lane="1"][aria-pressed=true]{color:var(--w1);border-color:#57451c}
+  .tog[data-lane="2"][aria-pressed=true]{color:var(--w2);border-color:#14443f}
+  .tog[data-lane="3"][aria-pressed=true]{color:var(--w3);border-color:#382c5e}
+  .tog[data-lane="0"][aria-pressed=true]{color:var(--orange);border-color:#5e3714}
+  .chips{display:flex;flex-wrap:wrap;gap:6px;padding:12px 2px 2px;border-top:1px solid var(--line);margin-top:12px}
+  .chip{background:transparent;border:1px solid var(--line);color:var(--muted);border-radius:999px;
+    font-family:var(--mono);font-size:12px;padding:8px 12px;min-height:36px;text-align:left}
+  .chip:hover{color:var(--orange);border-color:var(--copper)}
+  .history{display:none;gap:6px;flex-wrap:wrap;align-items:center;margin:0 0 14px}
+  .history.on{display:flex}
+  .history > span{font-family:var(--mono);font-size:11px;color:var(--faint)}
+  .history .chip b{color:var(--orange);font-weight:600}
+
+  /* ---------- log + briefing ---------- */
+  .log{display:none;background:#0a0908;border:1px solid var(--line);border-radius:14px;padding:16px 18px;
+    font-family:var(--mono);font-size:12.5px;line-height:1.9;color:var(--muted);margin:0 0 18px;overflow-wrap:anywhere}
+  .log.on{display:block}
+  .log .n{color:var(--orange);font-weight:600} .log .ok{color:var(--ok)}
+  .log .warn{color:var(--w1)} .log .err{color:var(--bad)} .log .dim{color:var(--faint)}
+  .answer{display:none;border:1px solid #3a2a18;background:linear-gradient(180deg,#171009,#100f0e 55%);
+    border-radius:18px;padding:26px;margin-bottom:18px}
+  .answer.on{display:block}
+  .answer .kick{margin:0 0 4px;font-size:12px;font-family:var(--mono);font-weight:600;letter-spacing:.14em;color:var(--orange)}
+  .answer .q{font-size:24px;font-weight:800;letter-spacing:-.01em;margin:0 0 12px}
+  .answer .lead{color:#ddd6c8;font-size:16.5px;max-width:64em;margin:0 0 6px}
+  .answer .meta{font-family:var(--mono);font-size:12px;color:var(--muted);margin:10px 0 18px;line-height:1.9}
+  .brief{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:14px;margin:18px 0 4px}
+  .brief > div{border-top:2px solid var(--line);padding-top:12px;min-width:0}
+  .brief > div:nth-child(1){border-color:var(--w1)} .brief > div:nth-child(2){border-color:var(--w2)}
+  .brief > div:nth-child(3){border-color:var(--w3)}
+  .brief h3{margin:0 0 10px;font-size:13px;font-family:var(--mono);font-weight:600}
+  .brief p{margin:0 0 12px;font-size:13.5px;color:var(--muted);overflow-wrap:anywhere}
+  .brief p a{color:var(--ink);font-weight:600;text-decoration:none}
+  .brief p a:hover{color:var(--orange)}
+  .cite{font-family:var(--mono);font-size:11px;color:var(--orange);white-space:nowrap}
+  .actions{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
+  .btn{background:var(--ink);color:#111;border:0;border-radius:10px;font-weight:700;font-size:14px;
+    padding:11px 18px;min-height:44px;display:inline-flex;align-items:center;gap:8px;text-decoration:none}
+  .btn:hover{background:#fff}
+  .btn.alt{background:transparent;color:var(--ink);border:1px solid var(--line)}
+  .btn.alt:hover{border-color:var(--copper);color:var(--orange)}
+  .btn.hot{background:var(--orange);color:#140900}
+  .btn.hot:hover{background:#ff8b38}
+  .btn[disabled]{opacity:.5;cursor:not-allowed}
+  .note-ok{font-family:var(--mono);font-size:12px;color:var(--ok)}
+
+  /* ---------- lanes ---------- */
+  .lanes{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:14px}
+  .lane{background:var(--panel);border:1px solid var(--line);border-radius:16px;padding:20px;min-width:0}
+  .lane header{display:flex;align-items:baseline;gap:10px;margin-bottom:2px}
+  .lane .v{font-family:var(--mono);font-weight:600;font-size:20px}
+  .lane[data-lane="1"] .v{color:var(--w1)} .lane[data-lane="2"] .v{color:var(--w2)} .lane[data-lane="3"] .v{color:var(--w3)}
+  .lane h3{margin:0;font-size:16px;font-weight:800}
+  .lane .what{color:var(--muted);font-size:13.5px;margin:2px 0 14px;min-height:2.7em}
+  .lane.off{opacity:.38}
+  .src{border-top:1px solid var(--line);padding:11px 0}
+  .src .name{display:flex;justify-content:space-between;gap:8px;font-family:var(--mono);font-size:12px}
+  .src .st{color:var(--faint);text-align:right;white-space:nowrap}
+  .src .st.ok{color:var(--ok)} .src .st.err{color:var(--bad)} .src .st.run{color:var(--orange)}
+  .src .kind{font-size:12px;color:var(--faint);margin-top:1px}
+  .hit{margin:10px 0 0;padding:10px 12px;background:#0a0908;border:1px solid var(--line);border-radius:10px}
+  .hit a,.hit .t{color:var(--ink);text-decoration:none;font-weight:600;font-size:14px;line-height:1.35}
+  .hit a:hover{color:var(--orange)}
+  .hit p{margin:4px 0 0;color:var(--muted);font-size:12.5px;line-height:1.55;overflow-wrap:anywhere}
+  .pulse{font-family:var(--mono);font-size:11.5px;color:var(--w3);border-top:1px dashed var(--line);padding-top:11px;margin-top:4px;line-height:1.8}
+  .minerow{display:none;border:1px solid #3a2a18;background:var(--panel);border-radius:16px;padding:20px;margin-bottom:14px}
+  .minerow.on{display:block}
+  .minerow h3{margin:0 0 4px;font-size:16px} .minerow h3 span{color:var(--orange);font-family:var(--mono);font-size:13px}
+  .minerow .grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px}
+
+  /* ---------- sections ---------- */
+  .band{padding:60px 0 6px}
+  .shead{display:flex;align-items:baseline;gap:16px;flex-wrap:wrap;margin-bottom:8px}
+  .shead h2{font-size:clamp(26px,4vw,38px);letter-spacing:-.02em;font-weight:900;margin:0}
+  .shead .note{font-family:var(--mono);font-size:12px;color:var(--faint)}
+  .sub{color:var(--muted);max-width:50em;margin:0 0 24px}
+  .sub b{color:var(--ink)}
+  .split{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:14px}
+  .card{border:1px solid var(--line);border-radius:16px;padding:22px;background:var(--panel);min-width:0}
+  .card h3{margin:0 0 6px;font-size:17px}
+  .card .small{color:var(--muted);font-size:14px;margin:0 0 16px}
+  .drop{border:1.5px dashed #3d362b;border-radius:14px;padding:30px 20px;text-align:center;color:var(--muted);
+    font-size:14.5px;transition:border-color .15s,background .15s}
+  .drop.over{border-color:var(--orange);background:#171009}
+  .drop b{color:var(--ink);display:block;font-size:17px;margin-bottom:4px}
+  .drop .btn{margin-top:14px}
+  textarea{width:100%;background:#0a0908;border:1px solid var(--line);border-radius:12px;color:var(--ink);
+    font-size:14.5px;padding:13px 15px;min-height:128px;resize:vertical;outline:none;line-height:1.6}
+  textarea:focus{border-color:var(--copper)}
+  .doclist{display:flex;flex-direction:column;gap:8px;margin-top:14px}
+  .doc{display:flex;align-items:center;gap:10px;background:#0a0908;border:1px solid var(--line);
+    border-radius:11px;padding:10px 14px;font-size:13.5px;min-width:0}
+  .doc .n{font-weight:600;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+  .doc .s{font-family:var(--mono);font-size:11px;color:var(--faint);white-space:nowrap}
+  .doc button{margin-left:auto;background:transparent;border:1px solid var(--line);color:var(--muted);
+    border-radius:8px;min-height:36px;padding:6px 12px;font-family:var(--mono);font-size:11.5px;flex:0 0 auto}
+  .doc button:hover{color:var(--bad);border-color:#3d201c}
+  .empty{color:var(--faint);font-family:var(--mono);font-size:12px;margin:14px 0 0}
+
+  /* ---------- LLM socket ---------- */
+  .field{margin-bottom:13px}
+  .field label{display:block;font-family:var(--mono);font-size:11.5px;color:var(--muted);margin-bottom:6px}
+  .field input,.field select{width:100%;background:#0a0908;border:1px solid var(--line);border-radius:11px;
+    color:var(--ink);font-size:14.5px;padding:12px 14px;min-height:48px;outline:none}
+  .field input:focus,.field select:focus{border-color:var(--copper)}
+  .field .hint{font-size:12px;color:var(--faint);margin:5px 0 0}
+  .statusline{font-family:var(--mono);font-size:12.5px;color:var(--muted);line-height:1.9;overflow-wrap:anywhere}
+  .statusline .ok{color:var(--ok)} .statusline .err{color:var(--bad)} .statusline .warn{color:var(--w1)}
+  .llmout{background:#0a0908;border:1px solid var(--line);border-radius:14px;padding:20px;min-height:280px;
+    font-size:15px;color:#ddd6c8;white-space:pre-wrap;overflow-wrap:anywhere;line-height:1.7}
+  .llmout .ph{color:var(--faint);font-family:var(--mono);font-size:12.5px;line-height:2;white-space:normal}
+
+  /* ---------- taxonomy ---------- */
+  .pipeline{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:14px;margin-bottom:14px}
+  .stage{border:1px solid var(--line);border-radius:16px;padding:22px;background:var(--panel)}
+  .stage .num{font-size:52px;font-weight:900;letter-spacing:-.04em;line-height:1;color:var(--orange)}
+  .stage:nth-child(2) .num{color:var(--w2)} .stage:nth-child(3) .num{color:var(--ink)}
+  .stage h3{margin:12px 0 6px;font-size:17px}
+  .stage p{margin:0;color:var(--muted);font-size:14.5px}
+  .tax{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:14px}
+  .taxcol{border:1px solid var(--line);border-radius:16px;overflow:hidden;background:var(--panel)}
+  .taxcol > h3{margin:0;padding:18px 22px 4px;font-size:18px}
+  .taxcol > p{margin:0;padding:0 22px 16px;color:var(--faint);font-family:var(--mono);font-size:12px}
+  .tier{padding:16px 22px;border-top:1px solid var(--line)}
+  .tier .t{display:flex;gap:10px;align-items:baseline;flex-wrap:wrap}
+  .tier .badge{font-family:var(--mono);font-size:10.5px;padding:2px 8px;border-radius:999px;border:1px solid var(--line);color:var(--muted)}
+  .tier .badge.yes{color:var(--ok);border-color:#1e3a26}
+  .tier .badge.no{color:var(--bad);border-color:#3d201c}
+  .tier p{margin:4px 0 0;color:var(--muted);font-size:14px}
+  .tier.deep{background:#0d0c0f}.tier.dark{background:#0a0910}
+
+  /* ---------- publish ---------- */
+  .publish{border:1px solid #3a2a18;border-radius:20px;background:linear-gradient(180deg,#150e07,#0e0d0c 55%);padding:28px}
+  .publish h2{margin:0 0 8px;font-size:clamp(26px,4vw,36px);letter-spacing:-.02em;font-weight:900}
+  .publish .honest{color:var(--muted);max-width:54em;margin:0 0 22px}
+  .publish .honest b{color:var(--ink)}
+  .repobar{display:grid;grid-template-columns:minmax(0,1.3fr) minmax(0,1fr) auto;gap:12px;align-items:end;margin-bottom:14px}
+  .repobar .field{margin:0} .repobar .btn{min-height:48px}
+  @media (max-width:700px){ .repobar{grid-template-columns:1fr} }
+  .board{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px;margin-bottom:24px}
+  .cell{background:#0a0908;border:1px solid var(--line);border-radius:14px;padding:16px;min-width:0}
+  .cell .k{font-family:var(--mono);font-size:10.5px;letter-spacing:.12em;color:var(--faint);display:block;margin-bottom:8px}
+  .cell .v{font-weight:700;font-size:15px;line-height:1.45;overflow-wrap:anywhere}
+  .cell .d{font-size:12.5px;color:var(--muted);margin-top:5px;line-height:1.6;overflow-wrap:anywhere}
+  .cell .v.ok{color:var(--ok)} .cell .v.warn{color:var(--w1)}
+  .bigzip{display:flex;gap:18px;align-items:center;flex-wrap:wrap;border:1px solid #3a2a18;background:#0a0908;
+    border-radius:16px;padding:20px;margin-bottom:14px}
+  .bigzip .t{flex:1;min-width:240px}
+  .bigzip .t b{font-size:18px;display:block}
+  .bigzip .t p{margin:4px 0 0;color:var(--muted);font-size:13.5px;max-width:46em}
+  .bigzip .t code{font-family:var(--mono);font-size:12px;color:var(--w1)}
+  .steps{margin:10px 0 0;padding:0;list-style:none;counter-reset:tap}
+  .steps li{counter-increment:tap;display:grid;grid-template-columns:46px minmax(0,1fr);gap:14px;
+    padding:15px 0;border-top:1px solid var(--line)}
+  .steps li::before{content:counter(tap);font-family:var(--mono);font-size:13px;font-weight:600;color:#140900;
+    background:var(--orange);width:32px;height:32px;border-radius:50%;display:grid;place-items:center;margin-top:2px}
+  .steps b{display:block;font-size:15.5px}
+  .steps p{margin:2px 0 0;color:var(--muted);font-size:14px;max-width:58em}
+  .steps code{font-family:var(--mono);font-size:12.5px;background:#0a0908;border:1px solid var(--line);
+    padding:1px 7px;border-radius:6px;color:var(--w1);overflow-wrap:anywhere}
+  .steps .actions{margin-top:10px}
+  .warnbox{margin-top:20px;border:1px dashed #3d201c;border-radius:12px;padding:14px 18px;color:#e8b3ac;font-size:14px}
+  .warnbox b{color:var(--bad)}
+  .road{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:0;border:1px solid var(--line);
+    border-radius:16px;overflow:hidden;margin-top:14px}
+  .road > div{padding:20px;background:var(--panel);border-left:1px solid var(--line)}
+  .road > div:first-child{border-left:0}
+  .road .when{font-family:var(--mono);font-size:11px;letter-spacing:.12em;color:var(--orange)}
+  .road .when.done{color:var(--ok)}
+  .road h3{margin:8px 0 6px;font-size:15.5px}
+  .road p{margin:0;color:var(--muted);font-size:13.5px}
+  footer{padding:46px 0 36px;color:var(--faint);font-family:var(--mono);font-size:12px;line-height:2.1}
+  footer a{color:var(--muted)}
+
+  @media (max-width:900px){
+    .hero{grid-template-columns:1fr;padding-top:28px;gap:6px}
+    .webbox{max-width:460px;margin:0 auto;width:100%}
+    .lanes,.pipeline,.brief,.board,.minerow .grid{grid-template-columns:1fr}
+    .lane .what{min-height:0}
+    .tax,.split{grid-template-columns:1fr}
+    .road{grid-template-columns:1fr 1fr}
+    .road > div{border-top:1px solid var(--line)}
+    .road > div:nth-child(odd){border-left:0}
+    .navlinks{margin-left:0}
+  }
+  @media (max-width:540px){
+    .console .row{flex-direction:column}
+    .crawl{width:100%}
+    .road{grid-template-columns:1fr}
+    .road > div{border-left:0}
+    .publish{padding:20px}
+    .answer{padding:20px}
+    .navlinks a{padding:8px 9px;font-size:13.5px}
+    .stats{gap:18px}
+  }
+  @media (prefers-reduced-motion:reduce){ html{scroll-behavior:auto} *{animation:none!important;transition:none!important} }
+</style>
+</head>
+<body>
+
+<nav class="nav"><div class="wrap navin">
+  <svg width="28" height="31" viewBox="0 0 34 38" aria-hidden="true">
+    <g fill="#0a0908" stroke="#ff7a1a" stroke-width="1.8" stroke-linejoin="round">
+      <path d="M17 1 33 10 17 19 1 10Z"/><path d="M1 10 17 19 17 37 1 28Z"/><path d="M33 10 17 19 17 37 33 28Z"/>
+    </g>
+  </svg>
+  <div class="wordmark">BLACK BOX <span>AGENT</span></div>
+  <span class="ver">v0.3 · <b>working</b> · $0 · MIT</span>
+  <div class="navlinks">
+    <a href="#spider">Spider</a><a href="#files">Your files</a><a href="#llm">LLM socket</a>
+    <a href="#webs">The webs</a><a class="go" href="#publish">Publish</a>
+  </div>
+</div></nav>
+
+<div class="wrap">
+
+  <div class="hero">
+    <div>
+      <h1>One spider.<br>Three webs.<br><span class="o">Cited answers.</span></h1>
+      <p class="lede">The whole program runs right here. Ask once and the spider crawls
+        <b>twelve public sources</b> across the static, interactive and semantic/decentralized web,
+        searches <b>files you bring yourself</b>, then hands the evidence to <b>an LLM you plug in</b> —
+        or writes the cited briefing on its own. No keys needed, no card, nothing stored.</p>
+      <div class="stats">
+        <div><b>12</b><span>LIVE SOURCES</span></div>
+        <div><b>3</b><span>WEB VERSIONS</span></div>
+        <div><b>1</b><span>FILE = THE SITE</span></div>
+        <div><b>$0</b><span>FOREVER, MIT</span></div>
+      </div>
+      <p class="straight"><b>Straight talk:</b> everything below works on this page, right now.
+        It isn't on the public web yet — that takes uploading the finished bundle to your GitHub and flipping
+        one switch, and only you can sign in as you. The <a href="#publish">publish section</a> has the bundle,
+        the exact buttons, and a live check that tells you whether GitHub is showing your repository yet.</p>
+    </div>
+    <div class="webbox">
+      <svg id="web" viewBox="-62 0 648 462" role="img" aria-label="Diagram of the spider at the center of twelve sources across Web 1.0, 2.0 and 3.0"></svg>
+      <p class="webcap"><span class="a">● 1.0 static</span> &nbsp;<span class="b">● 2.0 interactive</span> &nbsp;<span class="c">● 3.0 semantic + decentralized</span></p>
+    </div>
+  </div>
+
+  <!-- ================= SPIDER ================= -->
+  <section id="spider">
+    <div class="console">
+      <form class="row" id="askForm">
+        <input id="q" type="text" autocomplete="off" placeholder="Ask the spider anything…"
+               aria-label="Your question" />
+        <button class="crawl" id="crawlBtn" type="submit">Send the spider →</button>
+      </form>
+      <div class="controls">
+        <div class="ctl" id="laneCtl"><span>CRAWL</span>
+          <button type="button" class="tog" data-lane="1" aria-pressed="true">1.0 static</button>
+          <button type="button" class="tog" data-lane="2" aria-pressed="true">2.0 interactive</button>
+          <button type="button" class="tog" data-lane="3" aria-pressed="true">3.0 semantic</button>
+          <button type="button" class="tog" data-lane="0" aria-pressed="true" id="mineTog">your files (0)</button>
+        </div>
+        <div class="ctl" id="depthCtl"><span>DEPTH</span>
+          <button type="button" class="tog" data-depth="2" aria-pressed="false">quick</button>
+          <button type="button" class="tog" data-depth="3" aria-pressed="true">standard</button>
+          <button type="button" class="tog" data-depth="6" aria-pressed="false">deep</button>
+        </div>
+      </div>
+      <div class="chips" id="chips"></div>
+    </div>
+
+    <div class="history" id="history"></div>
+    <div class="log" id="log" aria-live="polite"></div>
+
+    <div class="answer" id="answer">
+      <p class="kick">9 — WHAT SURVIVED THE CRAWL</p>
+      <p class="q" id="aQ"></p>
+      <p class="lead" id="aLead"></p>
+      <div class="brief" id="aBrief"></div>
+      <p class="meta" id="aMeta"></p>
+      <div class="actions">
+        <button class="btn hot" id="toLlm" type="button">Write it with my LLM ↓</button>
+        <button class="btn" id="copyPack" type="button">Copy evidence pack</button>
+        <button class="btn alt" id="dlMd" type="button">Report .md</button>
+        <button class="btn alt" id="dlHtml" type="button">Report .html</button>
+        <button class="btn alt" id="dlJson" type="button">Data .json</button>
+        <span class="note-ok" id="copied"></span>
+      </div>
+    </div>
+
+    <div class="minerow" id="minerow">
+      <h3><span>YOUR DOOR</span> &nbsp;Matches in files you brought</h3>
+      <p class="small" style="color:var(--muted);font-size:13.5px;margin:0 0 14px">Searched inside your browser. These files were never uploaded anywhere.</p>
+      <div class="grid" id="mineHits"></div>
+    </div>
+
+    <div class="lanes" id="lanes"></div>
+  </section>
+
+  <!-- ================= YOUR FILES ================= -->
+  <section class="band" id="files">
+    <div class="shead"><h2>Your files, your door</h2><span class="note">the deep web, handled the honest way</span></div>
+    <p class="sub">The spider never sneaks past a login or a paywall. Instead, <b>you bring what you already
+      have the right to read</b> — a paper you downloaded, your notes, a spreadsheet, a contract — and it searches
+      them alongside the public web, right here in your browser. Nothing leaves this tab, and closing the tab
+      erases the lot.</p>
+    <div class="split">
+      <div class="card">
+        <h3>Drop files in</h3>
+        <p class="small">Text, Markdown, CSV, JSON, HTML, logs — up to 4&nbsp;MB each. For a PDF, copy its text into the box next door.</p>
+        <div class="drop" id="drop">
+          <b>Drag files here</b>
+          or pick them from your device
+          <br><button class="btn alt" id="pick" type="button">Choose files</button>
+          <input id="fileIn" type="file" multiple hidden
+                 accept=".txt,.md,.markdown,.csv,.json,.html,.htm,.log,.xml,.text,text/*,application/json" />
+        </div>
+        <div class="doclist" id="doclist"></div>
+        <p class="empty" id="docEmpty">no files yet — the spider will still crawl the public web</p>
+      </div>
+      <div class="card">
+        <h3>…or paste the text</h3>
+        <p class="small">Anything you can copy, the spider can search. Give it a name if you like; it becomes the citation.</p>
+        <div class="field"><label for="pasteName">NAME (OPTIONAL)</label>
+          <input id="pasteName" type="text" placeholder="e.g. Kitchen lease notes" /></div>
+        <div class="field"><label for="pasteText">TEXT</label>
+          <textarea id="pasteText" placeholder="Paste it here…"></textarea></div>
+        <div class="actions">
+          <button class="btn" id="addPaste" type="button">Add to the spider</button>
+          <span class="note-ok" id="pasteOk"></span>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ================= LLM SOCKET ================= -->
+  <section class="band" id="llm">
+    <div class="shead"><h2>The LLM socket</h2><span class="note">v0.2 promised it · here it is</span></div>
+    <p class="sub">The spider gathers evidence; the model does the arguing. Point this at a <b>free local model</b>
+      on your own computer — Ollama or LM Studio, private and $0 — or at any OpenAI-compatible API you already pay
+      for. Your key stays in this tab, goes only to the address you type, and is never saved. No model handy?
+      The briefing above already stands on its own, and <b>Copy evidence pack</b> works with every chatbot on Earth.</p>
+    <div class="split">
+      <div class="card">
+        <h3>Connect a model</h3>
+        <p class="small">Local first. A model on your own machine can't bill you and can't leak your files.</p>
+        <div class="field"><label for="llmPreset">WHERE THE MODEL LIVES</label>
+          <select id="llmPreset">
+            <option value="ollama">Ollama — this computer, free</option>
+            <option value="lmstudio">LM Studio — this computer, free</option>
+            <option value="custom">OpenAI-compatible API — your key</option>
+          </select></div>
+        <div class="field"><label for="llmBase">ADDRESS</label>
+          <input id="llmBase" type="text" spellcheck="false" />
+          <p class="hint" id="llmHint"></p></div>
+        <div class="field"><label for="llmModel">MODEL</label>
+          <input id="llmModel" type="text" spellcheck="false" list="modelList" placeholder="tap Test connection to list what's installed" />
+          <datalist id="modelList"></datalist></div>
+        <div class="field" id="keyField" hidden><label for="llmKey">API KEY — THIS TAB ONLY, NEVER SAVED</label>
+          <input id="llmKey" type="password" autocomplete="off" placeholder="sk-…" />
+          <p class="hint">Sent only to the address above. Close the tab and it's gone.</p></div>
+        <div class="actions">
+          <button class="btn alt" id="llmTest" type="button">Test connection</button>
+          <button class="btn hot" id="llmGo" type="button">Write the answer</button>
+        </div>
+        <p class="statusline" id="llmStatus" style="margin:14px 0 0"></p>
+      </div>
+      <div class="card">
+        <h3>The model's answer</h3>
+        <p class="small">Ordered to cite every claim and admit what the sources don't prove. Check its citations — that's why they're there.</p>
+        <div class="llmout" id="llmOut"></div>
+        <div class="actions" style="margin-top:14px">
+          <button class="btn alt" id="llmCopy" type="button">Copy answer</button>
+          <button class="btn alt" id="llmDl" type="button">Download answer + sources</button>
+          <span class="note-ok" id="llmCopied"></span>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ================= THE WEBS ================= -->
+  <section class="band" id="webs">
+    <div class="shead"><h2>Levels aren't versions</h2><span class="note">the taxonomy, locked into the code</span></div>
+    <p class="sub">Two different counts that people constantly mash together. The spider knows the difference —
+      and it knows where it's not allowed to go.</p>
+    <div class="pipeline">
+      <div class="stage"><div class="num">1</div><h3>One question in</h3>
+        <p>Your words get trimmed to keywords, then shaped per source: the full question for encyclopedias,
+           three keywords for forums and code, one hashtag for the fediverse. One size never fit the web.</p></div>
+      <div class="stage"><div class="num">37</div><h3>The spider stress-tests</h3>
+        <p>Twelve sources crawl in parallel, plus your files. A source that comes back empty gets rerouted
+           with a shorter query instead of a shrug, and the log shows every move it made.</p></div>
+      <div class="stage"><div class="num">9</div><h3>Only evidence survives</h3>
+        <p>What comes back is numbered, cited and honest about its gaps. Your LLM argues from that —
+           not from its memory of a training run.</p></div>
+    </div>
+    <div class="tax">
+      <div class="taxcol">
+        <h3>Access levels</h3><p>3 TOTAL — HOW HARD IS IT TO REACH?</p>
+        <div class="tier"><div class="t"><b>Surface Web</b><span class="badge yes">spider crawls here</span></div>
+          <p>Indexed and public. Encyclopedias, archives, forums, code, semantic graphs, chain data — all twelve sources above.</p></div>
+        <div class="tier deep"><div class="t"><b>Deep Web</b><span class="badge yes">you hold the key</span></div>
+          <p>Unindexed, behind logins and paywalls — your email, your bank, a journal subscription. The agent
+             never sneaks past a login; you bring what you're allowed to read, and it stays in your browser.</p></div>
+        <div class="tier dark"><div class="t"><b>Dark Web</b><span class="badge no">never</span></div>
+          <p>Unindexed and reachable only through overlay networks like Tor. Not a feature, not a roadmap item.
+             An agent you publish under your name stays where you can defend it.</p></div>
+      </div>
+      <div class="taxcol">
+        <h3>Evolutionary versions</h3><p>3 ESTABLISHED + 1 SPECULATIVE — WHAT CAN IT DO?</p>
+        <div class="tier"><div class="t"><b style="color:var(--w1)">Web 1.0</b><span class="badge yes">lane 1</span></div>
+          <p>Static, read-only. Pages you read: Wikipedia, Crossref, Open Library, the Internet Archive.</p></div>
+        <div class="tier"><div class="t"><b style="color:var(--w2)">Web 2.0</b><span class="badge yes">lane 2</span></div>
+          <p>Interactive, read-write, social. People arguing and building in public: Hacker News, GitHub, GitLab, Stack Overflow.</p></div>
+        <div class="tier"><div class="t"><b style="color:var(--w3)">Web 3.0</b><span class="badge yes">lane 3</span></div>
+          <p>Semantic data and decentralized architectures. Machines reading meaning: Wikidata, DBpedia, CoinGecko, the Mastodon fediverse.</p></div>
+        <div class="tier"><div class="t"><b>Web 4.0</b><span class="badge">speculative</span></div>
+          <p>The autonomous, AI-symbiotic web. It doesn't exist yet — but an agent that routes itself across the
+             first three, then hands evidence to a model, is exactly how it starts.</p></div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ================= PUBLISH ================= -->
+  <section class="band" id="publish">
+    <div class="publish">
+      <h2>Put it on the World Wide Web</h2>
+      <p class="honest">Here's exactly where things stand, checked live rather than hoped for.
+        The repository <b>free1be1-code/black-box-agent</b> was created while signed in, with a README and an MIT
+        license — a nameplate, not a website. When this page was built on December 21, GitHub's public API still
+        answered <b>404</b> for that account, which happens while a brand-new account sits in review, so the public
+        address does <b>not</b> work yet. The board below re-checks every time you open this page. If GitHub shows
+        you a different username when you're signed in, type it in — every button and address follows you.
+        <b>The bundle is the finished site</b>, and it's ready either way.</p>
+
+      <div class="repobar">
+        <div class="field"><label for="ghUser">GITHUB USERNAME — AS IT APPEARS WHEN YOU'RE SIGNED IN</label>
+          <input id="ghUser" type="text" spellcheck="false" value="free1be1-code" /></div>
+        <div class="field"><label for="ghRepo">REPOSITORY</label>
+          <input id="ghRepo" type="text" spellcheck="false" value="black-box-agent" /></div>
+        <button class="btn alt" id="applyRepo" type="button">Point the buttons here</button>
+      </div>
+      <div class="board">
+        <div class="cell"><span class="k">1 · THE REPOSITORY</span>
+          <div class="v" id="repoV">Checking GitHub…</div><div class="d" id="repoD"></div></div>
+        <div class="cell"><span class="k">2 · THE WEBSITE FILES</span>
+          <div class="v ok">Built and ready</div>
+          <div class="d">Eight files, one zip. The spider, your files, the LLM socket, the installable app shell and the Python version.</div></div>
+        <div class="cell"><span class="k">3 · THE ADDRESS YOU'LL SEND</span>
+          <div class="v" id="siteV">free1be1-code.github.io/black-box-agent</div>
+          <div class="d" id="siteD">Becomes real the moment Pages is switched on. Up to ten minutes for the first publish.</div></div>
+      </div>
+
+      <div class="bigzip">
+        <div class="t"><b>black-box-agent-website.zip</b>
+          <p><code>index.html</code> the site · <code>manifest.webmanifest</code> + <code>sw.js</code> + <code>icon.svg</code>
+             make it installable and offline-capable · <code>spider.py</code> the terminal spider ·
+             <code>README.md</code> · <code>LICENSE</code> · <code>.nojekyll</code></p></div>
+        <button class="btn hot" id="dlZip" type="button">Download the whole website</button>
+      </div>
+      <div class="actions">
+        <span class="mono" style="font-size:11.5px;color:var(--faint)">OR ONE AT A TIME</span>
+        <button class="btn alt" data-dl="index" type="button">index.html</button>
+        <button class="btn alt" data-dl="spider" type="button">spider.py</button>
+        <button class="btn alt" data-dl="readme" type="button">README.md</button>
+        <button class="btn alt" data-dl="license" type="button">LICENSE</button>
+        <button class="btn alt" id="recheck" type="button">Re-check GitHub</button>
+      </div>
+
+      <ol class="steps">
+        <li><div><b>Download the zip and unzip it</b>
+          <p>Double-tap it in Downloads. You'll see eight files. That's the complete program — nothing to install, ever.</p></div></li>
+        <li><div><b>Upload them to your repository</b>
+          <p>This button opens the upload screen for <code id="repoCode">free1be1-code/black-box-agent</code> directly, signed in as you.
+             Drag in all eight files, let it replace the old README, then tap <code>Commit changes</code>.</p>
+          <div class="actions"><a class="btn" id="uploadLink" href="https://github.com/free1be1-code/black-box-agent/upload/main" target="_blank" rel="noopener">Open the upload screen ↗</a>
+          <a class="btn alt" id="repoLink" href="https://github.com/free1be1-code/black-box-agent" target="_blank" rel="noopener">See the repository</a></div>
+          <p style="margin-top:12px"><b style="display:inline;font-size:14px">If that page 404s even while you're signed in</b> — the repository
+             isn't there under that username. Don't fight it: create it fresh, free, no card. Name it
+             <code id="repoNameCode">black-box-agent</code>, choose <code>Public</code>, tick
+             <code>Add a README file</code>, then come back and upload. A free personal account is all this ever needed;
+             there's no developer account to buy.</p>
+          <div class="actions"><a class="btn alt" id="newRepoLink" href="https://github.com/new?name=black-box-agent" target="_blank" rel="noopener">Create the repository ↗</a></div></div></li>
+        <li><div><b>Switch on the free website</b>
+          <p>Under Source pick <code>Deploy from a branch</code>, branch <code>main</code>, folder <code>/ (root)</code>, then
+             <code>Save</code>. That one switch is the difference between code in a drawer and a site on the web.</p>
+          <div class="actions"><a class="btn" id="pagesLink" href="https://github.com/free1be1-code/black-box-agent/settings/pages" target="_blank" rel="noopener">Open Pages settings ↗</a></div></div></li>
+        <li><div><b>Give it up to ten minutes</b>
+          <p>GitHub's own docs say a first publish can take that long. Go make a lemonade. The spider isn't going anywhere.</p></div></li>
+        <li><div><b>Send people the link</b>
+          <p><code id="siteCode">free1be1-code.github.io/black-box-agent</code> opens on any phone or computer on Earth, and visitors can
+             add it to their home screen like an app. Official walkthrough if a screen looks different:
+             <a href="https://docs.github.com/en/pages/getting-started-with-github-pages/creating-a-github-pages-site" target="_blank" rel="noopener">GitHub Pages docs</a>.</p>
+          <div class="actions"><a class="btn alt" id="siteLink" href="https://free1be1-code.github.io/black-box-agent/" target="_blank" rel="noopener">Try the address ↗</a></div></div></li>
+      </ol>
+
+      <div class="warnbox"><b>One rule that protects you:</b> Public means everyone can read every file.
+        Never upload passwords, API keys or private documents to this repository. The agent was built to need none of
+        them — and the files you drop into the spider never leave your browser, so they can't end up there by accident.</div>
+    </div>
+
+    <div class="road">
+      <div><div class="when done">DONE — v0.1</div><h3>Web + Python</h3>
+        <p>Any browser on any device, plus <span class="mono">spider.py</span> in any terminal.</p></div>
+      <div><div class="when done">DONE — v0.2</div><h3>The LLM socket</h3>
+        <p>Local Ollama or LM Studio, or any OpenAI-compatible API. Citations intact, key never saved.</p></div>
+      <div><div class="when done">DONE — v0.3</div><h3>Installable app</h3>
+        <p>The bundle ships a manifest and service worker — home-screen icon, and the shell opens offline.</p></div>
+      <div><div class="when">LATER — v1.0</div><h3>Native everywhere</h3>
+        <p>Tauri for Mac, Windows and Linux; Capacitor for the app stores. Apple's $99 a year stays deferred.</p></div>
+    </div>
+  </section>
+
+  <footer>
+    BLACK BOX AGENT v0.3 · MIT · surface web only, logins respected, dark web never<br>
+    Sources answer live from your browser. Your files and your key never leave the tab.<br>
+    Built by <a href="https://blackboxsb.com" target="_blank" rel="noopener">Black Box</a> — know what you put in your body, and know where your answers came from.
+  </footer>
+</div>
+
+<script>
+"use strict";
+var $ = function(s){ return document.querySelector(s); };
+function esc(s){ return String(s==null?"":s).replace(/[&<>"']/g,function(c){
+  return {"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]; }); }
+function trim(s,n){ s=String(s||"").replace(/\s+/g," ").trim(); return s.length>n ? s.slice(0,n-1)+"…" : s; }
+function decode(s){ var t=document.createElement("textarea"); t.innerHTML=String(s||""); return t.value; }
+function stripHtml(s){ return decode(String(s||"").replace(/<br\s*\/?>/gi," ").replace(/<\/p>/gi," ").replace(/<[^>]+>/g,"")); }
+
+var STOP = "how what why when where who which do does did is are was were the a an in on of to for and or with can i you it this that me my".split(" ");
+function keywords(q){
+  var kw = q.toLowerCase().replace(/[?.!,;:"'()]/g,"").split(/\s+/).filter(function(w){ return w && STOP.indexOf(w)<0; });
+  return kw.length ? kw : q.split(/\s+/);
+}
+function fetchJSON(url, opts, ms){
+  var c = ("AbortController" in window) ? new AbortController() : null;
+  var o = opts || {}; if(c) o.signal = c.signal;
+  var t = c ? setTimeout(function(){ c.abort(); }, ms || 10000) : null;
+  return fetch(url, o).then(function(r){
+    if(t) clearTimeout(t);
+    if(!r.ok){ var e=new Error("HTTP "+r.status); e.status=r.status; throw e; }
+    return r.json();
+  }, function(err){ if(t) clearTimeout(t); throw err; });
+}
+var E = encodeURIComponent;
+
+/* ================= sources ================= */
+var SOURCES = [
+  {id:"wikipedia", lane:1, name:"Wikipedia", kind:"Encyclopedia — the settled version",
+   queries:function(q,k){ return [q, k.slice(0,3).join(" ")]; },
+   run:function(q,n){ return fetchJSON("https://en.wikipedia.org/w/api.php?action=query&generator=search&gsrsearch="+E(q)+
+      "&gsrlimit="+n+"&prop=extracts%7Cinfo&exintro=1&explaintext=1&inprop=url&format=json&origin=*")
+     .then(function(d){ var p=(d.query&&d.query.pages)||{};
+       return Object.keys(p).map(function(i){return p[i];})
+         .sort(function(a,b){return (a.index||9)-(b.index||9);})
+         .map(function(p){ return {title:p.title, desc:trim(p.extract,340), url:p.fullurl, full:p.extract||""}; }); }); }},
+  {id:"crossref", lane:1, name:"Crossref", kind:"Research papers — 150M+ records",
+   queries:function(q,k){ return [k.slice(0,4).join(" "), k[0]]; },
+   run:function(q,n){ return fetchJSON("https://api.crossref.org/works?query="+E(q)+"&rows="+n+"&select=title,URL,publisher,published")
+     .then(function(d){ return (d.message.items||[]).filter(function(i){return i.title&&i.title[0];})
+       .map(function(i){ var y=i.published&&i.published["date-parts"]&&i.published["date-parts"][0][0];
+         return {title:trim(i.title[0],130), desc:[i.publisher,y].filter(Boolean).join(" · "), url:i.URL}; }); }); }},
+  {id:"openlibrary", lane:1, name:"Open Library", kind:"Books — the long memory",
+   queries:function(q,k){ return [k.slice(0,3).join(" "), k[0]]; },
+   run:function(q,n){ return fetchJSON("https://openlibrary.org/search.json?q="+E(q)+"&limit="+n+"&fields=title,author_name,first_publish_year,key")
+     .then(function(d){ return (d.docs||[]).map(function(b){
+       return {title:b.title, desc:[(b.author_name||[]).join(", "), b.first_publish_year].filter(Boolean).join(" · "),
+               url:"https://openlibrary.org"+b.key}; }); }); }},
+  {id:"archive", lane:1, name:"Internet Archive", kind:"Scanned texts — what survived",
+   queries:function(q,k){ return [k.slice(0,3).join(" "), k.slice(0,2).join(" "), k[0]]; },
+   run:function(q,n){ return fetchJSON("https://archive.org/advancedsearch.php?q="+
+      E("title:("+q+") AND mediatype:texts")+
+      "&fl%5B%5D=identifier&fl%5B%5D=title&fl%5B%5D=creator&fl%5B%5D=year&rows="+n+"&output=json")
+     .then(function(d){ return ((d.response&&d.response.docs)||[]).filter(function(x){return x.title;})
+       .map(function(x){ return {title:trim(x.title,130),
+         desc:[].concat(x.creator||[]).concat(x.year?[x.year]:[]).join(" · "),
+         url:"https://archive.org/details/"+x.identifier}; }); }); }},
+
+  {id:"hn", lane:2, name:"Hacker News", kind:"Builders arguing in public",
+   queries:function(q,k){ return [k.slice(0,3).join(" "), k.slice(0,2).join(" "), k[0]]; },
+   run:function(q,n){ return fetchJSON("https://hn.algolia.com/api/v1/search?query="+E(q)+"&tags=story&hitsPerPage="+n)
+     .then(function(d){ return (d.hits||[]).filter(function(h){return h.title;})
+       .map(function(h){ return {title:h.title,
+         desc:(h.points||0)+" points · "+(h.num_comments||0)+" comments · "+String(h.created_at||"").slice(0,10),
+         url:h.url||("https://news.ycombinator.com/item?id="+h.objectID)}; }); }); }},
+  {id:"github", lane:2, name:"GitHub", kind:"Code people already shipped",
+   queries:function(q,k){ return [k.slice(0,3).join(" "), k.slice(0,2).join(" ")]; },
+   run:function(q,n){ return fetchJSON("https://api.github.com/search/repositories?q="+E(q)+"&per_page="+n+"&sort=stars")
+     .then(function(d){ return (d.items||[]).map(function(i){
+       return {title:i.full_name, desc:trim(i.description,200)+(i.stargazers_count?"  ★ "+i.stargazers_count:""), url:i.html_url}; }); }); }},
+  {id:"gitlab", lane:2, name:"GitLab", kind:"The other code forge",
+   queries:function(q,k){ return [k.slice(0,2).join(" "), k[0]]; },
+   run:function(q,n){ return fetchJSON("https://gitlab.com/api/v4/projects?search="+E(q)+"&per_page="+n+"&order_by=star_count&sort=desc")
+     .then(function(d){ return (d||[]).map(function(i){
+       return {title:i.path_with_namespace, desc:trim(i.description,200), url:i.web_url}; }); }); }},
+  {id:"stack", lane:2, name:"Stack Overflow", kind:"Questions already answered",
+   queries:function(q,k){ return [k.slice(0,3).join(" "), k[0]]; },
+   run:function(q,n){ return fetchJSON("https://api.stackexchange.com/2.3/search/advanced?order=desc&sort=relevance&q="+E(q)+"&site=stackoverflow&pagesize="+n)
+     .then(function(d){ return (d.items||[]).map(function(i){
+       return {title:decode(i.title),
+               desc:(i.is_answered?"Answered":"Open")+" · score "+i.score+" · "+(i.tags||[]).join(", "), url:i.link}; }); }); }},
+
+  {id:"wikidata", lane:3, name:"Wikidata", kind:"Semantic graph — meaning machines can read",
+   queries:function(q,k){ return [k.slice(0,2).join(" "), k[0]]; },
+   run:function(q,n){ return fetchJSON("https://www.wikidata.org/w/api.php?action=wbsearchentities&search="+E(q)+"&language=en&format=json&origin=*&limit="+n)
+     .then(function(d){ return (d.search||[]).map(function(s){
+       return {title:s.label+"  ("+s.id+")", desc:s.description||"", url:s.concepturi}; }); }); }},
+  {id:"dbpedia", lane:3, name:"DBpedia", kind:"Linked open data — the web as a database",
+   queries:function(q,k){ return [k.slice(0,2).join(" "), k[0]]; },
+   run:function(q,n){ return fetchJSON("https://lookup.dbpedia.org/api/search?query="+E(q)+"&format=json&maxResults="+n)
+     .then(function(d){ return (d.docs||[]).map(function(x){
+       var lab=(x.label&&x.label[0])||(x.resource&&x.resource[0])||"Resource";
+       return {title:stripHtml(lab), desc:trim(stripHtml((x.comment&&x.comment[0])||""),220),
+               url:(x.resource&&x.resource[0])||""}; }); }); }},
+  {id:"coingecko", lane:3, name:"CoinGecko", kind:"Decentralized assets — chain-side matches",
+   queries:function(q,k){ return [k[0]]; },
+   run:function(q,n){ return fetchJSON("https://api.coingecko.com/api/v3/search?query="+E(q))
+     .then(function(d){ return (d.coins||[]).slice(0,n).map(function(c){
+       return {title:c.name+" ("+c.symbol+")", desc:c.market_cap_rank?("Market rank #"+c.market_cap_rank):"Unranked",
+               url:"https://www.coingecko.com/en/coins/"+c.id}; }); }); }},
+  {id:"mastodon", lane:3, name:"Mastodon", kind:"The fediverse — social without an owner",
+   queries:function(q,k){
+     var clean=function(s){ return String(s||"").replace(/[^a-z0-9]/gi,""); };
+     return [clean(k.slice(0,2).join("")), clean(k[0]), clean(k[1]||"")]; },
+   run:function(q,n){ if(!q) return Promise.resolve([]);
+     return fetchJSON("https://mastodon.social/api/v1/timelines/tag/"+E(q)+"?limit="+n)
+     .then(function(d){ return (d||[]).filter(function(p){return stripHtml(p.content).trim();})
+       .map(function(p){ return {title:"@"+(p.account&&p.account.acct||"fediverse")+" · #"+q,
+         desc:trim(stripHtml(p.content),240)+"  ("+String(p.created_at||"").slice(0,10)+")",
+         url:p.url||p.uri}; }); }); }}
+];
+
+var LANES = {
+  1:{ver:"1.0", title:"Static", says:"THE STATIC WEB SAYS", what:"Read-only pages that were written to last. Where the settled facts live."},
+  2:{ver:"2.0", title:"Interactive", says:"PEOPLE ARE BUILDING", what:"The read-write web. What people are building, breaking and arguing about right now."},
+  3:{ver:"3.0", title:"Semantic + decentralized", says:"MACHINES READ IT AS", what:"Meaning machines can read, plus data that lives on chains and federated servers instead of one company's."}
+};
+var COLORS = {1:"#e9c46a", 2:"#2ec4b6", 3:"#a78bfa"};
+var state = {lanes:{0:true,1:true,2:true,3:true}, depth:3, docs:[], runs:[], current:null, llmAnswer:""};
+
+/* ================= the web diagram ================= */
+(function drawWeb(){
+  var cx=262, cy=230, out=[];
+  [72,132,192].forEach(function(r,i){
+    out.push('<circle cx="'+cx+'" cy="'+cy+'" r="'+r+'" fill="none" stroke="#211d17" stroke-width="1" '+
+      (i===2?'stroke-dasharray="3 6"':'')+'/>');
+  });
+  var placed=[];
+  SOURCES.forEach(function(s,i){
+    var a = (-90 + i*30) * Math.PI/180, r = (i%2) ? 132 : 192;
+    var x = cx + r*Math.cos(a), y = cy + r*Math.sin(a)*0.94;
+    placed.push({s:s,x:x,y:y});
+    out.push('<line id="thread-'+s.id+'" x1="'+cx+'" y1="'+cy+'" x2="'+x.toFixed(1)+'" y2="'+y.toFixed(1)+
+      '" stroke="#2c271e" stroke-width="1.2"/>');
+  });
+  placed.forEach(function(p,i){
+    var n = placed[(i+1)%placed.length];
+    out.push('<line x1="'+p.x.toFixed(1)+'" y1="'+p.y.toFixed(1)+'" x2="'+n.x.toFixed(1)+'" y2="'+n.y.toFixed(1)+
+      '" stroke="#1a1712" stroke-width="1"/>');
+  });
+  placed.forEach(function(p){
+    var anchor = p.x < cx-34 ? "end" : (p.x > cx+34 ? "start" : "middle");
+    var dx = anchor==="end" ? -12 : (anchor==="start" ? 12 : 0);
+    var dy = anchor==="middle" ? (p.y<cy ? -14 : 22) : 4;
+    out.push('<g id="node-'+p.s.id+'"><circle cx="'+p.x.toFixed(1)+'" cy="'+p.y.toFixed(1)+'" r="6" fill="#0d0c0b" stroke="'+
+      COLORS[p.s.lane]+'" stroke-width="2"/>'+
+      '<text x="'+(p.x+dx).toFixed(1)+'" y="'+(p.y+dy).toFixed(1)+'" text-anchor="'+anchor+
+      '" fill="#a49d90" font-family="IBM Plex Mono,monospace" font-size="11.5">'+esc(p.s.name)+'</text></g>');
+  });
+  out.push('<g transform="translate('+(cx-26)+','+(cy-30)+') scale(1.55)">'+
+    '<g fill="#0a0908" stroke="#ff7a1a" stroke-width="1.5" stroke-linejoin="round">'+
+    '<path d="M17 1 33 10 17 19 1 10Z"/><path d="M1 10 17 19 17 37 1 28Z"/><path d="M33 10 17 19 17 37 33 28Z"/></g></g>');
+  out.push('<text x="'+cx+'" y="'+(cy+52)+'" text-anchor="middle" fill="#ff7a1a" '+
+    'font-family="IBM Plex Mono,monospace" font-size="11" letter-spacing="2">THE SPIDER</text>');
+  $("#web").innerHTML = out.join("");
+})();
+function setNode(id, st, lane){
+  var n = document.getElementById("node-"+id), t = document.getElementById("thread-"+id);
+  if(!n) return;
+  var c = n.querySelector("circle");
+  if(st==="run"){ c.setAttribute("fill", COLORS[lane]); c.setAttribute("r","8");
+    t.setAttribute("stroke", COLORS[lane]); t.setAttribute("stroke-dasharray","4 5"); }
+  else if(st==="ok"){ c.setAttribute("fill", COLORS[lane]); c.setAttribute("r","6");
+    t.setAttribute("stroke", COLORS[lane]); t.removeAttribute("stroke-dasharray"); t.setAttribute("opacity",".55"); }
+  else if(st==="err"){ c.setAttribute("fill","#0d0c0b"); c.setAttribute("stroke","#4a4038"); c.setAttribute("r","5");
+    t.setAttribute("stroke","#241f18"); t.removeAttribute("stroke-dasharray"); }
+  else { c.setAttribute("fill","#0d0c0b"); c.setAttribute("stroke", COLORS[lane]); c.setAttribute("r","6");
+    t.setAttribute("stroke","#2c271e"); t.removeAttribute("stroke-dasharray"); t.removeAttribute("opacity"); }
+}
+
+/* ================= lanes ================= */
+function renderLanes(){
+  $("#lanes").innerHTML = [1,2,3].map(function(l){
+    var L = LANES[l];
+    return '<div class="lane" data-lane="'+l+'" id="lane-'+l+'"><header><span class="v">'+L.ver+'</span><h3>'+L.title+'</h3></header>'+
+      '<p class="what">'+L.what+'</p>'+
+      SOURCES.filter(function(s){return s.lane===l;}).map(function(s){
+        return '<div class="src"><div class="name"><span>'+esc(s.name)+'</span>'+
+          '<span class="st" id="st-'+s.id+'">waiting</span></div><div class="kind">'+esc(s.kind)+'</div>'+
+          '<div id="hits-'+s.id+'"></div></div>';
+      }).join("")+
+      (l===3 ? '<div class="pulse" id="pulse">chain pulse · checking live blocks…</div>' : "")+
+      '</div>';
+  }).join("");
+  [1,2,3].forEach(function(l){ document.getElementById("lane-"+l).classList.toggle("off", !state.lanes[l]); });
+  fetchJSON("https://api.blockchair.com/stats").then(function(d){
+    var b=d.data.bitcoin.data, e=d.data.ethereum.data, el=$("#pulse");
+    if(el) el.textContent = "chain pulse · Bitcoin block "+b.blocks.toLocaleString()+
+      " · Ethereum block "+e.blocks.toLocaleString()+" · live, no one's permission needed";
+  }).catch(function(){ var el=$("#pulse"); if(el) el.textContent="chain pulse · Blockchair unreachable right now"; });
+}
+function hitHTML(h){
+  var t = h.url ? '<a href="'+esc(h.url)+'" target="_blank" rel="noopener">'+esc(h.title)+'</a>'
+                : '<span class="t">'+esc(h.title)+'</span>';
+  return '<div class="hit">'+t+(h.cite?' <span class="cite">['+h.cite+']</span>':"")+
+    (h.desc ? '<p>'+esc(h.desc)+'</p>' : "")+'</div>';
+}
+function paintSource(s, r){
+  var st = document.getElementById("st-"+s.id);
+  if(!r){ st.textContent = state.lanes[s.lane] ? "waiting" : "switched off"; st.className="st";
+    document.getElementById("hits-"+s.id).innerHTML=""; setNode(s.id,"idle",s.lane); return; }
+  st.textContent = r.error ? "unreachable" : (r.hits.length ? r.hits.length+" hits · "+r.ms+"ms" : "no matches");
+  st.className = "st" + (r.error ? " err" : r.hits.length ? " ok" : "");
+  setNode(s.id, r.hits.length ? "ok" : "err", s.lane);
+  document.getElementById("hits-"+s.id).innerHTML = r.hits.map(hitHTML).join("");
+}
+
+/* ================= your files ================= */
+function renderDocs(){
+  $("#doclist").innerHTML = state.docs.map(function(d,i){
+    return '<div class="doc"><span class="n">'+esc(d.name)+'</span><span class="s">'+
+      Math.max(1,Math.round(d.text.length/1024))+' KB · '+d.text.split(/\s+/).length.toLocaleString()+' words</span>'+
+      '<button type="button" data-rm="'+i+'">remove</button></div>';
+  }).join("");
+  $("#docEmpty").style.display = state.docs.length ? "none" : "";
+  $("#mineTog").textContent = "your files ("+state.docs.length+")";
+  Array.prototype.forEach.call(document.querySelectorAll("[data-rm]"), function(b){
+    b.addEventListener("click", function(){ state.docs.splice(+b.getAttribute("data-rm"),1); renderDocs(); });
+  });
+}
+function addDoc(name, text){
+  text = String(text||"").trim();
+  if(!text) return false;
+  state.docs.push({name:name, text:text.slice(0, 4000000)});
+  renderDocs(); return true;
+}
+function readFiles(files){
+  var skipped=[];
+  Array.prototype.forEach.call(files, function(f){
+    if(f.size > 4*1024*1024){ skipped.push(f.name+" (over 4 MB)"); return; }
+    var r = new FileReader();
+    r.onload = function(){
+      var t = String(r.result||"");
+      if(/\.html?$/i.test(f.name)) t = stripHtml(t.replace(/<script[\s\S]*?<\/script>/gi," ").replace(/<style[\s\S]*?<\/style>/gi," "));
+      if(!addDoc(f.name, t)) skipped.push(f.name+" (no readable text)");
+    };
+    r.onerror = function(){ skipped.push(f.name); };
+    r.readAsText(f);
+  });
+  if(skipped.length) $("#pasteOk").textContent = "skipped: "+skipped.join(", ");
+}
+function searchDocs(k, n){
+  if(!state.docs.length) return [];
+  var scored=[];
+  state.docs.forEach(function(d){
+    var chunks = d.text.split(/\n\s*\n/).filter(function(c){ return c.trim().length>40; });
+    if(!chunks.length) chunks=[d.text];
+    var pieces=[];
+    chunks.forEach(function(c){
+      c=c.trim();
+      while(c.length>900){ pieces.push(c.slice(0,900)); c=c.slice(700); }
+      if(c) pieces.push(c);
+    });
+    pieces.forEach(function(p){
+      var low=p.toLowerCase(), score=0, matched=0;
+      k.forEach(function(w){
+        var hits = low.split(w.toLowerCase()).length-1;
+        if(hits){ matched++; score += Math.min(hits,6) + (w.length>5?2:0); }
+      });
+      if(matched) scored.push({doc:d.name, text:p, score:score + matched*4, matched:matched});
+    });
+  });
+  scored.sort(function(a,b){ return b.score-a.score; });
+  var seen={}, out=[];
+  scored.forEach(function(s){
+    var key=s.text.slice(0,80);
+    if(seen[key] || out.length>=Math.max(3,n)) return;
+    seen[key]=1;
+    out.push({title:s.doc, desc:trim(s.text,360), url:"", mine:true});
+  });
+  return out;
+}
+
+/* ================= the crawl ================= */
+function log(html){ var l=$("#log"); l.classList.add("on"); l.innerHTML += "<div>"+html+"</div>"; }
+
+function crawlSource(s, q, k, n){
+  var tries=[], seen={};
+  s.queries(q,k).forEach(function(t){ t=(t||"").trim(); if(t && !seen[t]){ seen[t]=1; tries.push(t); } });
+  var st=document.getElementById("st-"+s.id);
+  st.textContent="crawling…"; st.className="st run"; setNode(s.id,"run",s.lane);
+  var t0=Date.now();
+  function attempt(i){
+    return s.run(tries[i], n).then(function(hits){
+      if((!hits || !hits.length) && i+1<tries.length){
+        log('<span class="warn">↪ reroute</span> '+esc(s.name)+' came back empty on “'+esc(trim(tries[i],40))+
+            '” — retrying with “'+esc(tries[i+1])+'”');
+        return attempt(i+1);
+      }
+      return hits||[];
+    });
+  }
+  return attempt(0).then(function(hits){
+    var ms=Date.now()-t0;
+    log('<span class="'+(hits.length?"ok":"warn")+'">'+(hits.length?"✓":"○")+'</span> '+esc(s.name)+
+        ' <span class="dim">web '+LANES[s.lane].ver+'</span> → '+hits.length+' hits in '+ms+'ms');
+    var r={hits:hits, ms:ms}; paintSource(s,r); return {id:s.id, r:r};
+  }).catch(function(err){
+    log('<span class="err">✕</span> '+esc(s.name)+' unreachable ('+esc(err.message||"network")+') — the other lanes carry on');
+    var r={hits:[], ms:Date.now()-t0, error:String(err.message||err)}; paintSource(s,r); return {id:s.id, r:r};
+  });
+}
+
+function crawl(q){
+  q=String(q||"").trim(); if(!q) return;
+  var active = SOURCES.filter(function(s){ return state.lanes[s.lane]; });
+  if(!active.length && !(state.lanes[0] && state.docs.length)){
+    $("#log").innerHTML=""; log('<span class="warn">○</span> Every lane is switched off. Turn at least one web back on.');
+    return;
+  }
+  var btn=$("#crawlBtn"); btn.disabled=true; btn.textContent="Spider's out…";
+  $("#log").innerHTML=""; $("#answer").classList.remove("on"); $("#copied").textContent="";
+  $("#minerow").classList.remove("on");
+  SOURCES.forEach(function(s){ paintSource(s,null); });
+  var k=keywords(q), t0=Date.now(), n=state.depth;
+  log('<span class="n">1</span> “'+esc(q)+'”');
+  log('<span class="n">37</span> keywords ['+esc(k.slice(0,7).join(", "))+'] → '+active.length+' public sources'+
+      (state.lanes[0]&&state.docs.length ? " + "+state.docs.length+" of your files" : "")+', '+
+      (n===2?"quick":n===6?"deep":"standard")+' pass…');
+
+  var mine = (state.lanes[0] && state.docs.length) ? searchDocs(k,n) : [];
+  if(state.lanes[0] && state.docs.length)
+    log('<span class="'+(mine.length?"ok":"warn")+'">'+(mine.length?"✓":"○")+'</span> Your files <span class="dim">this browser only</span> → '+mine.length+' passages');
+
+  Promise.all(active.map(function(s){ return crawlSource(s,q,k,n); })).then(function(list){
+    var results={}; list.forEach(function(x){ results[x.id]=x.r; });
+    var run={q:q, k:k, at:new Date(), secs:((Date.now()-t0)/1000).toFixed(1),
+             results:results, mine:mine, lanes:Object.assign({},state.lanes), depth:n};
+    finish(run);
+    state.runs.unshift(run); state.runs=state.runs.slice(0,8); renderHistory();
+    btn.disabled=false; btn.textContent="Send the spider →";
+    $("#answer").scrollIntoView({behavior:"smooth", block:"nearest"});
+  });
+}
+
+function finish(run){
+  state.current=run;
+  /* number every citation, in reading order */
+  var c=0;
+  SOURCES.forEach(function(s){ var r=run.results[s.id]; if(r) r.hits.forEach(function(h){ h.cite=++c; }); });
+  run.mine.forEach(function(h){ h.cite=++c; });
+  SOURCES.forEach(function(s){ paintSource(s, run.results[s.id]||null); });
+
+  var total=c;
+  var lanesHit=[1,2,3].filter(function(l){
+    return SOURCES.some(function(s){ return s.lane===l && run.results[s.id] && run.results[s.id].hits.length; }); });
+  var gaps=SOURCES.filter(function(s){ var r=run.results[s.id]; return r && !r.hits.length; })
+    .map(function(s){ return s.name+(run.results[s.id].error?" (unreachable)":" (no matches)"); });
+  log('<span class="n">9</span> '+total+' cited sources from '+lanesHit.length+' of 3 webs'+
+      (run.mine.length?" plus your files":"")+' in '+run.secs+'s. Nothing invented — every line below links to where it came from.');
+
+  var wiki=run.results.wikipedia, lead="";
+  if(wiki && wiki.hits.length && wiki.hits[0].full){
+    var flat=wiki.hits[0].full.replace(/\s+/g," ");
+    lead=(flat.match(/[^.!?]+[.!?]+/g)||[flat]).slice(0,3).join(" ").trim();
+    lead += "  ["+wiki.hits[0].cite+"]";
+  }
+  $("#aQ").textContent=run.q;
+  $("#aLead").textContent = lead ||
+    "No encyclopedia entry settled this one — which is itself an answer. Read the lanes: the interactive and semantic webs often know things years before the static one writes them down.";
+
+  $("#aBrief").innerHTML=[1,2,3].map(function(l){
+    var tops=[];
+    SOURCES.filter(function(s){return s.lane===l;}).forEach(function(s){
+      var r=run.results[s.id]; if(r && r.hits.length) tops.push({s:s,h:r.hits[0]});
+    });
+    return '<div><h3 style="color:'+COLORS[l]+'">'+LANES[l].says+'</h3>'+
+      (tops.length ? tops.slice(0,3).map(function(x){
+        return '<p><a href="'+esc(x.h.url)+'" target="_blank" rel="noopener">'+esc(trim(x.h.title,90))+
+          '</a> <span class="cite">['+x.h.cite+']</span><br>'+esc(trim(x.h.desc,150))+
+          ' <span style="color:var(--faint)">— '+esc(x.s.name)+'</span></p>';
+      }).join("") : '<p>'+(run.lanes[l] ? "Nothing came back from this web. That's a real gap, not a rounding error — try fewer keywords." : "You switched this web off for this run.")+'</p>')+
+      '</div>';
+  }).join("");
+
+  $("#aMeta").innerHTML = esc(total+" numbered sources · webs "+
+      (lanesHit.map(function(l){return LANES[l].ver;}).join(" + ")||"none")+" · "+run.secs+"s · surface web only")+
+    (gaps.length ? "<br>gaps the spider won't paper over: "+esc(gaps.join(" · ")) : "")+
+    (lanesHit.indexOf(3)>=0 ? "<br>lane 3 matches by meaning, ticker and hashtag — check its relevance before you quote it" : "");
+  $("#answer").classList.add("on");
+
+  if(run.mine.length){
+    $("#mineHits").innerHTML=run.mine.map(hitHTML).join("");
+    $("#minerow").classList.add("on");
+  } else $("#minerow").classList.remove("on");
+  run.pack=buildPack(run);
+}
+
+function buildPack(run){
+  var p="# Black Box Agent — evidence pack\n\nQuestion: "+run.q+"\nGathered: "+run.at.toString()+"\n\n"+
+    "Instruction for the LLM: answer using only the numbered sources below. Cite every claim with its number, "+
+    "like [3]. Where sources disagree, or a lane came back empty, say so plainly instead of filling the gap. "+
+    "Do not add facts that aren't in the sources.\n";
+  [1,2,3].forEach(function(l){
+    p+="\n## Web "+LANES[l].ver+" — "+LANES[l].title+"\n";
+    SOURCES.filter(function(s){return s.lane===l;}).forEach(function(s){
+      var r=run.results[s.id];
+      p+="\n### "+s.name+(!r?" (switched off)":r.error?" (unreachable)":r.hits.length?"":" (no matches)")+"\n";
+      if(r) r.hits.forEach(function(h){
+        p+="- ["+h.cite+"] **"+h.title+"**"+(h.desc?" — "+h.desc:"")+"\n  "+h.url+"\n";
+      });
+    });
+  });
+  if(run.mine.length){
+    p+="\n## Your files — searched in your own browser, never uploaded\n\n";
+    run.mine.forEach(function(h){ p+="- ["+h.cite+"] **"+h.title+"** — "+h.desc+"\n"; });
+  }
+  return p+"\n---\nGathered live by Black Box Agent v0.3 (MIT). Surface web only; logins respected.\n";
+}
+function renderHistory(){
+  var h=$("#history");
+  if(state.runs.length<2){ h.classList.remove("on"); h.innerHTML=""; return; }
+  h.classList.add("on");
+  h.innerHTML="<span>THIS SESSION</span>";
+  state.runs.forEach(function(r,i){
+    var b=document.createElement("button"); b.type="button"; b.className="chip";
+    b.innerHTML=(i===0?"<b>now</b> ":"")+esc(trim(r.q,44));
+    b.addEventListener("click", function(){
+      $("#q").value=r.q; $("#log").innerHTML="";
+      log('<span class="n">9</span> Restored from this session — no new crawl, so these results are as old as the run that found them.');
+      finish(r);
+    });
+    h.appendChild(b);
+  });
+}
+
+/* ================= controls ================= */
+Array.prototype.forEach.call(document.querySelectorAll("#laneCtl .tog"), function(b){
+  b.addEventListener("click", function(){
+    var l=+b.getAttribute("data-lane"), on=b.getAttribute("aria-pressed")!=="true";
+    b.setAttribute("aria-pressed", on); state.lanes[l]=on;
+    if(l) document.getElementById("lane-"+l).classList.toggle("off", !on);
+    SOURCES.filter(function(s){return s.lane===l;}).forEach(function(s){
+      if(!state.current) paintSource(s,null);
+    });
+  });
+});
+Array.prototype.forEach.call(document.querySelectorAll("#depthCtl .tog"), function(b){
+  b.addEventListener("click", function(){
+    Array.prototype.forEach.call(document.querySelectorAll("#depthCtl .tog"), function(x){ x.setAttribute("aria-pressed","false"); });
+    b.setAttribute("aria-pressed","true"); state.depth=+b.getAttribute("data-depth");
+  });
+});
+$("#askForm").addEventListener("submit", function(e){ e.preventDefault(); crawl($("#q").value); });
+
+function download(name, content, type){
+  var a=document.createElement("a");
+  a.href=URL.createObjectURL(content instanceof Blob ? content : new Blob([content],{type:type||"text/plain;charset=utf-8"}));
+  a.download=name; document.body.appendChild(a); a.click();
+  setTimeout(function(){ URL.revokeObjectURL(a.href); a.remove(); }, 500);
+}
+function slugQ(){ return (state.current?state.current.q:"report").toLowerCase().replace(/[^a-z0-9]+/g,"-").replace(/^-|-$/g,"").slice(0,40)||"report"; }
+function copyText(t, el, msg){
+  var done=function(){ el.textContent=msg; };
+  if(navigator.clipboard && navigator.clipboard.writeText)
+    navigator.clipboard.writeText(t).then(done, function(){ download("black-box-agent.txt", t); });
+  else download("black-box-agent.txt", t);
+}
+$("#copyPack").addEventListener("click", function(){
+  if(state.current) copyText(state.current.pack, $("#copied"), "✓ copied — paste it into any LLM");
+});
+$("#dlMd").addEventListener("click", function(){
+  if(state.current) download("black-box-agent-"+slugQ()+".md", state.current.pack);
+});
+$("#dlJson").addEventListener("click", function(){
+  var r=state.current; if(!r) return;
+  download("black-box-agent-"+slugQ()+".json", JSON.stringify({
+    agent:"Black Box Agent v0.3", question:r.q, keywords:r.k, gathered:r.at.toISOString(), seconds:+r.secs,
+    sources:SOURCES.map(function(s){ var x=r.results[s.id];
+      return {name:s.name, web:LANES[s.lane].ver, lane:LANES[s.lane].title,
+              status:!x?"off":x.error?"unreachable":x.hits.length?"ok":"empty",
+              hits:x?x.hits.map(function(h){return {cite:h.cite,title:h.title,desc:h.desc,url:h.url};}):[]}; }),
+    yourFiles:r.mine.map(function(h){return {cite:h.cite,file:h.title,passage:h.desc};})
+  }, null, 2), "application/json");
+});
+$("#dlHtml").addEventListener("click", function(){
+  var r=state.current; if(!r) return;
+  var body=[1,2,3].map(function(l){
+    return "<h2>Web "+LANES[l].ver+" — "+LANES[l].title+"</h2>"+
+      SOURCES.filter(function(s){return s.lane===l;}).map(function(s){
+        var x=r.results[s.id];
+        return "<h3>"+esc(s.name)+(!x?" (off)":x.error?" (unreachable)":x.hits.length?"":" (no matches)")+"</h3>"+
+          (x&&x.hits.length ? "<ul>"+x.hits.map(function(h){
+            return '<li>['+h.cite+'] <a href="'+esc(h.url)+'">'+esc(h.title)+"</a>"+
+              (h.desc?" — "+esc(h.desc):"")+"</li>"; }).join("")+"</ul>" : "");
+      }).join("");
+  }).join("") + (r.mine.length ? "<h2>Your files</h2><ul>"+r.mine.map(function(h){
+      return "<li>["+h.cite+"] <b>"+esc(h.title)+"</b> — "+esc(h.desc)+"</li>"; }).join("")+"</ul>" : "");
+  download("black-box-agent-"+slugQ()+".html",
+    "<!doctype html>\n<html lang=\"en\"><head><meta charset=\"utf-8\">"+
+    "<meta name=\"viewport\" content=\"width=device-width,initial-scale=1\"><title>"+esc(r.q)+" — Black Box Agent</title>"+
+    "<style>body{background:#080807;color:#f2efe8;font-family:system-ui,sans-serif;max-width:760px;margin:40px auto;padding:0 20px;line-height:1.65}"+
+    "a{color:#ff7a1a}h2{margin-top:38px;border-top:1px solid #28241d;padding-top:20px}li{margin:10px 0;color:#a49d90}"+
+    ".m{color:#6d665a;font-family:monospace;font-size:13px}</style></head><body>"+
+    "<p class=\"m\">BLACK BOX AGENT v0.3 · "+esc(r.at.toString())+"</p><h1>"+esc(r.q)+"</h1>"+
+    "<p>"+esc($("#aLead").textContent)+"</p>"+body+
+    "<p class=\"m\">Surface web only. Logins respected. Nothing invented.</p></body></html>\n", "text/html;charset=utf-8");
+});
+$("#toLlm").addEventListener("click", function(){
+  document.getElementById("llm").scrollIntoView({behavior:"smooth"});
+  $("#llmStatus").innerHTML = state.current
+    ? 'Evidence pack ready for “'+esc(trim(state.current.q,70))+'”. Test the connection, then write the answer.'
+    : "Send the spider first — the model needs evidence to argue from.";
+});
+
+/* ================= files UI ================= */
+var drop=$("#drop");
+$("#pick").addEventListener("click", function(){ $("#fileIn").click(); });
+$("#fileIn").addEventListener("change", function(e){ readFiles(e.target.files); e.target.value=""; });
+["dragenter","dragover"].forEach(function(ev){ drop.addEventListener(ev, function(e){ e.preventDefault(); drop.classList.add("over"); }); });
+["dragleave","drop"].forEach(function(ev){ drop.addEventListener(ev, function(e){ e.preventDefault(); drop.classList.remove("over"); }); });
+drop.addEventListener("drop", function(e){ if(e.dataTransfer) readFiles(e.dataTransfer.files); });
+var pasteN=0;
+$("#addPaste").addEventListener("click", function(){
+  var t=$("#pasteText").value.trim();
+  if(!t){ $("#pasteOk").textContent="nothing to add yet"; return; }
+  var name=$("#pasteName").value.trim() || ("Pasted note "+(++pasteN));
+  addDoc(name,t);
+  $("#pasteText").value=""; $("#pasteName").value="";
+  $("#pasteOk").textContent="✓ “"+name+"” is in. Now ask the spider something it can answer.";
+});
+
+/* ================= LLM socket ================= */
+var PRESETS={
+  ollama:{base:"http://localhost:11434", kind:"ollama", key:false,
+    hint:"Install Ollama free from ollama.com, run <b>ollama pull llama3.2</b>, then come back. If the browser blocks it, start Ollama with OLLAMA_ORIGINS=* — or open the downloaded index.html on that computer."},
+  lmstudio:{base:"http://localhost:1234/v1", kind:"openai", key:false,
+    hint:"In LM Studio, load a model and switch on the local server (Developer tab). Turn on CORS there if the test fails."},
+  custom:{base:"https://api.openai.com/v1", kind:"openai", key:true,
+    hint:"Any OpenAI-compatible address works — OpenAI, OpenRouter, Groq, Together, your own server. This one can cost money, so it's your call and your key."}
+};
+function preset(){ return PRESETS[$("#llmPreset").value]; }
+function applyPreset(){
+  var p=preset();
+  $("#llmBase").value=p.base; $("#llmHint").innerHTML=p.hint;
+  $("#keyField").hidden=!p.key; $("#llmModel").value=""; $("#modelList").innerHTML="";
+  $("#llmStatus").textContent="";
+}
+$("#llmPreset").addEventListener("change", applyPreset);
+function llmHeaders(){
+  var h={"Content-Type":"application/json"}, k=$("#llmKey").value.trim();
+  if(k && preset().kind==="openai") h.Authorization="Bearer "+k;
+  return h;
+}
+function base(){ return $("#llmBase").value.trim().replace(/\/+$/,""); }
+function llmError(err){
+  var m=String(err && err.message || err);
+  if(err && err.status===401) return "the API refused that key (401). Check it, and check the address matches the company that issued it.";
+  if(err && err.status===404) return "that address answered, but there's no model endpoint there (404). Check the path — OpenAI-compatible ones usually end in /v1.";
+  if(err && err.status===429) return "rate limited or out of credit (429). A local model never says this.";
+  if(/abort/i.test(m)) return "it didn't answer in time. A big local model can take a minute to wake up — try again, or pick a smaller one.";
+  return "the browser couldn't reach it ("+m+"). Usually that means the program isn't running, or it's refusing other websites (CORS). The hint under the address has the fix.";
+}
+$("#llmTest").addEventListener("click", function(){
+  var st=$("#llmStatus"), p=preset();
+  st.textContent="Knocking on "+base()+" …";
+  var url = p.kind==="ollama" ? base()+"/api/tags" : base()+"/models";
+  fetchJSON(url, {headers:llmHeaders()}, 12000).then(function(d){
+    var models = p.kind==="ollama"
+      ? (d.models||[]).map(function(m){return m.name;})
+      : (d.data||[]).map(function(m){return m.id;});
+    $("#modelList").innerHTML=models.map(function(m){ return '<option value="'+esc(m)+'">'; }).join("");
+    if(models.length && !$("#llmModel").value) $("#llmModel").value=models[0];
+    st.innerHTML='<span class="ok">✓ connected.</span> '+(models.length
+      ? models.length+" model"+(models.length>1?"s":"")+" available — "+esc(trim(models.join(", "),160))
+      : "It answered, but no model is loaded yet. Pull or load one, then test again.");
+  }).catch(function(err){ st.innerHTML='<span class="err">✕</span> '+esc(llmError(err)); });
+});
+$("#llmGo").addEventListener("click", function(){
+  var st=$("#llmStatus"), p=preset(), r=state.current, model=$("#llmModel").value.trim();
+  if(!r){ st.innerHTML='<span class="warn">○</span> Send the spider first. A model without evidence is just guessing with confidence.';
+    document.getElementById("spider").scrollIntoView({behavior:"smooth"}); return; }
+  if(!model){ st.innerHTML='<span class="warn">○</span> Name a model first — Test connection fills this in for you.'; return; }
+  var btn=$("#llmGo"); btn.disabled=true; btn.textContent="The model's reading…";
+  st.textContent="Sending "+r.pack.length.toLocaleString()+" characters of evidence to "+model+" …";
+  var messages=[
+    {role:"system", content:"You answer from numbered evidence only. Cite every factual claim with its source number like [3]. "+
+      "Say plainly what the sources do not prove, and flag any source that looks off-topic instead of quoting it. "+
+      "Never invent a source, a number or a fact. Be direct and concrete."},
+    {role:"user", content:r.pack.slice(0,24000)+"\n\nNow answer the question at the top, in a few clear paragraphs, "+
+      "then a short 'What this doesn't prove' section."}
+  ];
+  var url = p.kind==="ollama" ? base()+"/api/chat" : base()+"/chat/completions";
+  var body = p.kind==="ollama" ? {model:model, messages:messages, stream:false}
+                               : {model:model, messages:messages, temperature:0.2};
+  fetchJSON(url, {method:"POST", headers:llmHeaders(), body:JSON.stringify(body)}, 180000).then(function(d){
+    var text = p.kind==="ollama" ? (d.message && d.message.content)
+                                 : (d.choices && d.choices[0] && d.choices[0].message && d.choices[0].message.content);
+    if(!text) throw new Error("the model sent back an empty answer");
+    state.llmAnswer=text.trim();
+    $("#llmOut").textContent=state.llmAnswer;
+    st.innerHTML='<span class="ok">✓ answered by '+esc(model)+'.</span> Now check a citation or two — trust is earned.';
+  }).catch(function(err){
+    st.innerHTML='<span class="err">✕</span> '+esc(llmError(err));
+  }).then(function(){ btn.disabled=false; btn.textContent="Write the answer"; });
+});
+$("#llmCopy").addEventListener("click", function(){
+  if(state.llmAnswer) copyText(state.llmAnswer, $("#llmCopied"), "✓ copied");
+  else $("#llmCopied").textContent="no answer yet";
+});
+$("#llmDl").addEventListener("click", function(){
+  if(!state.current){ $("#llmCopied").textContent="crawl something first"; return; }
+  download("black-box-agent-"+slugQ()+"-answer.md",
+    "# "+state.current.q+"\n\n"+(state.llmAnswer||"(no model answer yet — the evidence follows)")+
+    "\n\n---\n\n"+state.current.pack);
+});
+
+/* ================= publish: live GitHub check ================= */
+function repoParts(){
+  var u=($("#ghUser").value||"").trim().replace(/[^A-Za-z0-9-]/g,"") || "free1be1-code";
+  var r=($("#ghRepo").value||"").trim().replace(/[^A-Za-z0-9._-]/g,"") || "black-box-agent";
+  return {user:u, repo:r, full:u+"/"+r, site:"https://"+u+".github.io/"+r+"/"};
+}
+function updatePublishLinks(){
+  var p=repoParts();
+  $("#uploadLink").href="https://github.com/"+p.full+"/upload/main";
+  $("#repoLink").href="https://github.com/"+p.full;
+  $("#pagesLink").href="https://github.com/"+p.full+"/settings/pages";
+  $("#siteLink").href=p.site;
+  $("#newRepoLink").href="https://github.com/new?name="+encodeURIComponent(p.repo);
+  $("#repoCode").textContent=p.full;
+  $("#repoNameCode").textContent=p.repo;
+  $("#siteCode").textContent=p.user+".github.io/"+p.repo;
+  $("#siteV").textContent=p.user+".github.io/"+p.repo;
+  return p;
+}
+$("#applyRepo").addEventListener("click", function(){ updatePublishLinks(); checkRepo(); });
+function checkRepo(){
+  $("#repoV").textContent="Checking GitHub…"; $("#repoV").className="v"; $("#repoD").textContent="";
+  var rp=updatePublishLinks(), REPO=rp.full;
+  fetchJSON("https://api.github.com/repos/"+REPO, {}, 12000).then(function(d){
+    var v=$("#repoV");
+    v.textContent = (d["private"] ? "Exists, but it's private" : "Public and live on GitHub");
+    v.className = "v " + (d["private"] ? "warn" : "ok");
+    $("#repoD").innerHTML = esc(REPO)+" · branch "+esc(d.default_branch||"main")+
+      (d.license ? " · "+esc(d.license.spdx_id||d.license.name) : "")+
+      "<br>last push "+esc(String(d.pushed_at||"").slice(0,10));
+    if(d.has_pages){
+      $("#siteV").className="v ok";
+      $("#siteD").innerHTML='Pages is switched on. <a href="'+esc(rp.site)+'" target="_blank" rel="noopener">Open your website ↗</a> — that link is the one you send people.';
+    } else {
+      $("#siteV").className="v warn";
+      $("#siteD").textContent="Pages isn't switched on yet. Upload the bundle, then flip the switch in step 3.";
+    }
+  }).catch(function(err){
+    var v=$("#repoV");
+    if(err && err.status===404){
+      v.textContent="Created, but GitHub isn't showing it publicly yet"; v.className="v warn";
+      $("#repoD").innerHTML="GitHub's public API answers 404 for "+esc(REPO)+". Either the account is still in review, the repository is private, or it lives under a different username. "+
+        "Open it while signed in: if it loads for you, carry on and check Settings → General → Danger Zone says Public. "+
+        "If it 404s for you too, fix the username above or use the create button in step 2.";
+      $("#siteV").className="v warn";
+      $("#siteD").textContent="This address starts working once the repository is public and Pages is on. Re-check after you upload.";
+    } else {
+      v.textContent="Couldn't reach GitHub"; v.className="v warn";
+      $("#repoD").textContent="The check itself failed ("+(err.message||"network")+"). The bundle and the steps below don't depend on it.";
+    }
+  });
+}
+$("#recheck").addEventListener("click", checkRepo);
+
+/* ================= the website bundle ================= */
+var ICON_SVG='<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512"><rect width="512" height="512" rx="96" fill="#080807"/>'+
+  '<g transform="translate(86,64) scale(10)" fill="#0a0908" stroke="#ff7a1a" stroke-width="1.6" stroke-linejoin="round">'+
+  '<path d="M17 1 33 10 17 19 1 10Z"/><path d="M1 10 17 19 17 37 1 28Z"/><path d="M33 10 17 19 17 37 33 28Z"/></g></svg>\n';
+var MANIFEST=JSON.stringify({
+  name:"Black Box Agent", short_name:"Black Box", start_url:"./", scope:"./", display:"standalone",
+  background_color:"#080807", theme_color:"#080807",
+  description:"One spider, three webs, cited answers.",
+  icons:[{src:"icon.svg", sizes:"any", type:"image/svg+xml", purpose:"any"}]
+}, null, 2)+"\n";
+var SW=[
+"/* Black Box Agent service worker.",
+"   The shell is cached so the app opens offline. Live sources are never",
+"   cached — an answer that's quietly a week old is worse than no answer. */",
+"var CACHE = 'black-box-agent-v0.3';",
+"var SHELL = ['./', './index.html', './icon.svg', './manifest.webmanifest'];",
+"self.addEventListener('install', function(e){",
+"  e.waitUntil(caches.open(CACHE).then(function(c){ return c.addAll(SHELL); }).then(function(){ return self.skipWaiting(); }));",
+"});",
+"self.addEventListener('activate', function(e){",
+"  e.waitUntil(caches.keys().then(function(keys){",
+"    return Promise.all(keys.filter(function(k){ return k !== CACHE; }).map(function(k){ return caches.delete(k); }));",
+"  }).then(function(){ return self.clients.claim(); }));",
+"});",
+"self.addEventListener('fetch', function(e){",
+"  var url = new URL(e.request.url);",
+"  if (e.request.method !== 'GET' || url.origin !== new URL(self.registration.scope).origin) return; // live data stays live",
+"  e.respondWith(fetch(e.request).then(function(r){",
+"    var copy = r.clone();",
+"    caches.open(CACHE).then(function(c){ c.put(e.request, copy); });",
+"    return r;",
+"  }).catch(function(){ return caches.match(e.request).then(function(m){ return m || caches.match('./index.html'); }); }));",
+"});",
+""].join("\n");
+
+var SPIDER_PY = "#!/usr/bin/env python3\n\"\"\"Black Box Agent - a spider for the robot web.\nRoutes one question across Web 1.0 (static), Web 2.0 (interactive) and\nWeb 3.0 (semantic + decentralized) public sources, then prints a cited\nevidence pack you can hand to any LLM. Surface web only: it respects\nlogins and paywalls, and it never touches the dark web.\n\nThe website (index.html) crawls twelve sources and adds your own files\nplus an LLM socket. This terminal version crawls the core six, anywhere\nPython 3 exists - no installs, no keys, no card:\n    python3 spider.py \"how do lemon trees grow in cold climates\"\n\"\"\"\nimport json, sys, urllib.parse, urllib.request\n\ndef get(url):\n    req = urllib.request.Request(url, headers={\"User-Agent\": \"BlackBoxAgent/0.3\"})\n    with urllib.request.urlopen(req, timeout=10) as r:\n        return json.loads(r.read())\n\ndef crawl(q):\n    e = urllib.parse.quote(q)\n    stop = set(\"how what why when where who which do does did is are was were the a an in on of to for and or with can i you it this that\".split())\n    kw = [w.strip(\"?.!,\") for w in q.lower().split() if w.strip(\"?.!,\") not in stop] or q.split()\n    e3 = urllib.parse.quote(\" \".join(kw[:3])); e2 = urllib.parse.quote(\" \".join(kw[:2])); e1 = urllib.parse.quote(kw[0])\n    lanes = {\"Web 1.0 - static\": [], \"Web 2.0 - interactive\": [], \"Web 3.0 - semantic/decentralized\": []}\n    def add(lane, fn):\n        try: lanes[lane].extend(fn())\n        except Exception as x: lanes[lane].append((\"(source unreachable: %s)\" % x, \"\", \"\"))\n    add(\"Web 1.0 - static\", lambda: [\n        (p[\"title\"], (p.get(\"extract\") or \"\")[:300], p.get(\"fullurl\", \"\"))\n        for p in sorted(get(\"https://en.wikipedia.org/w/api.php?action=query&generator=search&gsrsearch=\" + e +\n            \"&gsrlimit=3&prop=extracts%7Cinfo&exintro=1&explaintext=1&inprop=url&format=json\").get(\"query\", {}).get(\"pages\", {}).values(),\n            key=lambda p: p.get(\"index\", 9))])\n    add(\"Web 1.0 - static\", lambda: [\n        ((i.get(\"title\") or [\"Untitled\"])[0], i.get(\"publisher\", \"\"), i.get(\"URL\", \"\"))\n        for i in get(\"https://api.crossref.org/works?query=\" + e + \"&rows=3\")[\"message\"][\"items\"]])\n    add(\"Web 2.0 - interactive\", lambda: [\n        (h[\"title\"], \"Hacker News - %s points\" % h.get(\"points\", 0), h.get(\"url\") or \"\")\n        for h in get(\"https://hn.algolia.com/api/v1/search?query=\" + e3 + \"&tags=story&hitsPerPage=3\")[\"hits\"] if h.get(\"title\")])\n    add(\"Web 2.0 - interactive\", lambda: [\n        (i[\"full_name\"], i.get(\"description\") or \"\", i[\"html_url\"])\n        for i in get(\"https://api.github.com/search/repositories?q=\" + e3 + \"&per_page=3\")[\"items\"]])\n    add(\"Web 3.0 - semantic/decentralized\", lambda: [\n        (s[\"label\"], s.get(\"description\", \"\"), s.get(\"concepturi\", \"\"))\n        for s in get(\"https://www.wikidata.org/w/api.php?action=wbsearchentities&search=\" + e2 +\n            \"&language=en&format=json&limit=3\")[\"search\"]])\n    add(\"Web 3.0 - semantic/decentralized\", lambda: [\n        (c[\"name\"] + \" (\" + c[\"symbol\"] + \")\", \"CoinGecko market rank %s\" % c.get(\"market_cap_rank\"),\n         \"https://www.coingecko.com/en/coins/\" + c[\"id\"])\n        for c in get(\"https://api.coingecko.com/api/v3/search?query=\" + e1)[\"coins\"][:3]])\n    return lanes\n\nif __name__ == \"__main__\":\n    q = \" \".join(sys.argv[1:]) or input(\"Question: \")\n    print\u0028\"# Black Box Agent - evidence pack\\n\\nQuestion: %s\\n\" % q)\n    print\u0028\"Instruction for the LLM: answer using only the sources below, cite every claim, and say plainly what they do not prove.\\n\")\n    for lane, items in crawl(q).items():\n        print\u0028\"## \" + lane)\n        for t, d, u in items:\n            print\u0028\"- **%s** %s %s\" % (t, (\"- \" + d) if d else \"\", u))\n        print\u0028)\n";
+
+var README = [
+"# Black Box Agent",
+"",
+"**One spider. Three webs. Cited answers.**",
+"",
+"Live site: https://free1be1-code.github.io/black-box-agent/",
+"",
+"Black Box Agent routes a single question across Web 1.0 (static), Web 2.0",
+"(interactive) and Web 3.0 (semantic + decentralized) public sources in",
+"parallel, reroutes any source that comes back empty with a shorter query,",
+"searches files you bring yourself, and hands numbered, cited evidence to",
+"an LLM you plug in — or writes the briefing on its own.",
+"",
+"It doesn't guess. It brings receipts.",
+"",
+"## What the website does",
+"",
+"- **Crawls twelve public sources** in parallel, with lane switches, three",
+"  depths, a live log of every reroute, and numbered citations.",
+"- **Searches your own files** — drop in text, Markdown, CSV, JSON or HTML,",
+"  or paste anything you have the right to read. The search runs in your",
+"  browser; nothing is uploaded and nothing is stored.",
+"- **Plugs into your LLM.** A free local model through Ollama or LM Studio,",
+"  or any OpenAI-compatible API with your own key. The key stays in the tab.",
+"- **Exports** the evidence as Markdown, a standalone HTML report or JSON.",
+"- **Installs like an app.** The bundle ships a web manifest and a service",
+"  worker, so the shell opens offline from a home-screen icon. Live sources",
+"  are never cached — a quietly stale answer is worse than no answer.",
+"",
+"## Run it",
+"",
+"- **Web:** open `index.html` in any browser, or visit the site above.",
+"  No build step, no keys, no account.",
+"- **Terminal (Mac / Windows / Linux):**",
+"",
+"  ```",
+"  python3 spider.py \"how do lemon trees grow in cold climates\"",
+"  ```",
+"",
+"  Pure Python 3 standard library, core six sources. Zero installs.",
+"",
+"## The 1 / 37 / 9 pipeline",
+"",
+"1. **1 — one question in.** The agent trims it to keywords and shapes it per",
+"   source, because one query size never fit the whole web.",
+"2. **37 — the spider stress-tests.** Twelve sources crawl in parallel, plus",
+"   your files. Empty sources get rerouted, not shrugged at.",
+"3. **9 — only evidence survives.** The output is numbered and cited, with its",
+"   gaps named out loud and the instructions to the model baked in.",
+"",
+"## Levels aren't versions",
+"",
+"| Access levels (3) | | Evolutionary versions (3 + 1) | |",
+"|---|---|---|---|",
+"| Surface Web | indexed, public — the spider crawls here | Web 1.0 | static, read-only |",
+"| Deep Web | behind logins — you bring what you're allowed to read | Web 2.0 | interactive, read-write, social |",
+"| Dark Web | overlay networks like Tor — never touched | Web 3.0 | semantic data, decentralized chains |",
+"| | | Web 4.0 | speculative: autonomous, AI-symbiotic |",
+"",
+"## Sources (all public, all free, none need a key)",
+"",
+"- **1.0** Wikipedia · Crossref · Open Library · Internet Archive",
+"- **2.0** Hacker News · GitHub · GitLab · Stack Overflow",
+"- **3.0** Wikidata · DBpedia · CoinGecko · Mastodon, with a live Blockchair chain pulse",
+"",
+"## Roadmap",
+"",
+"- v0.2 — the LLM socket ✅",
+"- v0.3 — installable PWA ✅",
+"- v1.0 — Tauri for Mac/Windows/Linux, Capacitor for the app stores",
+"",
+"## License",
+"",
+"MIT. Use it, fork it, ship it — just keep the notice.",
+""
+].join("\n");
+var LICENSE = [
+"MIT License","",
+"Copyright (c) 2026 Michael Gomez (Black Box)","",
+"Permission is hereby granted, free of charge, to any person obtaining a copy",
+"of this software and associated documentation files (the \"Software\"), to deal",
+"in the Software without restriction, including without limitation the rights",
+"to use, copy, modify, merge, publish, distribute, sublicense, and/or sell",
+"copies of the Software, and to permit persons to whom the Software is",
+"furnished to do so, subject to the following conditions:","",
+"The above copyright notice and this permission notice shall be included in all",
+"copies or substantial portions of the Software.","",
+"THE SOFTWARE IS PROVIDED \"AS IS\", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR",
+"IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,",
+"FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE",
+"AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER",
+"LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,",
+"OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE",
+"SOFTWARE.",""
+].join("\n");
+
+function siteHTML(){
+  var clone=document.documentElement.cloneNode(true);
+  /* ship a clean page, never this session's questions, files or key */
+  ["#log","#history","#doclist","#chips","#lanes","#mineHits","#aBrief"].forEach(function(s){
+    var el=clone.querySelector(s); if(el) el.innerHTML="";
+  });
+  ["#aQ","#aLead","#aMeta","#copied","#pasteOk","#llmStatus","#llmCopied","#llmOut"].forEach(function(s){
+    var el=clone.querySelector(s); if(el) el.textContent="";
+  });
+  var ans=clone.querySelector("#answer"); if(ans) ans.className="answer";
+  var mine=clone.querySelector("#minerow"); if(mine) mine.className="minerow";
+  var log=clone.querySelector("#log"); if(log) log.className="log";
+  Array.prototype.forEach.call(clone.querySelectorAll("input,textarea"), function(el){
+    el.removeAttribute("value"); if(el.tagName==="TEXTAREA") el.textContent="";
+  });
+  var head=clone.querySelector("head");
+  var man=document.createElement("link"); man.rel="manifest"; man.href="manifest.webmanifest"; head.appendChild(man);
+  var touch=document.createElement("link"); touch.rel="apple-touch-icon"; touch.href="icon.svg"; head.appendChild(touch);
+  var sw=document.createElement("script");
+  sw.textContent="if('serviceWorker' in navigator){"+
+    "navigator.serviceWorker.register('./sw.js').catch(function(){});}";
+  clone.querySelector("body").appendChild(sw);
+  return "<!doctype html>\n"+clone.outerHTML+"\n";
+}
+
+/* a real .zip, written here — stored entries, no library, no CDN to trust */
+var CRC=(function(){
+  var t=[], c, i, j;
+  for(i=0;i<256;i++){ c=i; for(j=0;j<8;j++) c = (c&1) ? (0xEDB88320 ^ (c>>>1)) : (c>>>1); t[i]=c>>>0; }
+  return function(bytes){ var crc=0xFFFFFFFF;
+    for(var i=0;i<bytes.length;i++) crc = t[(crc ^ bytes[i]) & 0xFF] ^ (crc>>>8);
+    return (crc ^ 0xFFFFFFFF)>>>0; };
+})();
+function makeZip(files){
+  var enc=new TextEncoder(), parts=[], central=[], offset=0;
+  var now=new Date();
+  var dostime=((now.getHours()&31)<<11)|((now.getMinutes()&63)<<5)|((Math.floor(now.getSeconds()/2))&31);
+  var dosdate=(((now.getFullYear()-1980)&127)<<9)|(((now.getMonth()+1)&15)<<5)|(now.getDate()&31);
+  function u16(n){ return [n&255,(n>>>8)&255]; }
+  function u32(n){ return [n&255,(n>>>8)&255,(n>>>16)&255,(n>>>24)&255]; }
+  files.forEach(function(f){
+    var name=enc.encode(f.name), data=enc.encode(f.text), crc=CRC(data);
+    var local=[].concat(u32(0x04034b50),u16(20),u16(0x0800),u16(0),u16(dostime),u16(dosdate),
+      u32(crc),u32(data.length),u32(data.length),u16(name.length),u16(0));
+    parts.push(new Uint8Array(local), name, data);
+    central.push(new Uint8Array([].concat(u32(0x02014b50),u16(20),u16(20),u16(0x0800),u16(0),
+      u16(dostime),u16(dosdate),u32(crc),u32(data.length),u32(data.length),
+      u16(name.length),u16(0),u16(0),u16(0),u16(0),u32(0),u32(offset))), name);
+    offset += local.length + name.length + data.length;
+  });
+  var centralSize=central.reduce(function(n,c){return n+c.length;},0);
+  var end=new Uint8Array([].concat(u32(0x06054b50),u16(0),u16(0),u16(files.length),u16(files.length),
+    u32(centralSize),u32(offset),u16(0)));
+  return new Blob(parts.concat(central,[end]), {type:"application/zip"});
+}
+$("#dlZip").addEventListener("click", function(){
+  download("black-box-agent-website.zip", makeZip([
+    {name:"index.html", text:siteHTML()},
+    {name:"manifest.webmanifest", text:MANIFEST},
+    {name:"sw.js", text:SW},
+    {name:"icon.svg", text:ICON_SVG},
+    {name:"spider.py", text:SPIDER_PY},
+    {name:"README.md", text:README.replace("https://free1be1-code.github.io/black-box-agent/", repoParts().site)},
+    {name:"LICENSE", text:LICENSE},
+    {name:".nojekyll", text:""}
+  ]));
+  this.textContent="✓ downloaded — unzip, then step 2";
+});
+document.querySelectorAll("[data-dl]").forEach(function(b){
+  b.addEventListener("click", function(){
+    var k=b.getAttribute("data-dl");
+    if(k==="spider") download("spider.py", SPIDER_PY);
+    else if(k==="readme") download("README.md", README.replace("https://free1be1-code.github.io/black-box-agent/", repoParts().site));
+    else if(k==="license") download("LICENSE", LICENSE);
+    else download("index.html", siteHTML(), "text/html;charset=utf-8");
+  });
+});
+
+/* ================= init ================= */
+renderLanes(); renderDocs(); applyPreset(); checkRepo();
+$("#llmOut").innerHTML='<div class="ph">NO MODEL ANSWER YET<br><br>'+
+  '1 · send the spider on a question<br>2 · test the connection to your model<br>3 · write the answer<br><br>'+
+  'The cited briefing above works without any of this.</div>';
+["How do lemon trees grow in cold climates?","What is the semantic web?","Open source web crawler",
+ "Growing plants on Mars","Fediverse decentralized social media"].forEach(function(s){
+  var b=document.createElement("button"); b.type="button"; b.className="chip"; b.textContent=s;
+  b.addEventListener("click", function(){ $("#q").value=s; crawl(s); });
+  $("#chips").appendChild(b);
+});
+</script>
+</body>
+</html>
