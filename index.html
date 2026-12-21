@@ -289,9 +289,9 @@
     </g>
   </svg>
   <div class="wordmark">BLACK BOX <span>AGENT</span></div>
-  <span class="ver">v0.3 · <b>working</b> · $0 · MIT</span>
+  <span class="ver">v0.6 · <b>working</b> · $0 · MIT</span>
   <div class="navlinks">
-    <a href="#spider">Spider</a><a href="#files">Your files</a><a href="#llm">LLM socket</a>
+    <a href="#spider">Spider</a><a href="#library">Library</a><a href="#files">Your files</a><a href="#llm">LLM socket</a>
     <a href="#webs">The webs</a><a class="go" href="#publish">Publish</a>
   </div>
 </div></nav>
@@ -311,10 +311,10 @@
         <div><b>1</b><span>FILE = THE SITE</span></div>
         <div><b>$0</b><span>FOREVER, MIT</span></div>
       </div>
-      <p class="straight"><b>Straight talk:</b> everything below works on this page, right now.
-        It isn't on the public web yet — that takes uploading the finished bundle to your GitHub and flipping
-        one switch, and only you can sign in as you. The <a href="#publish">publish section</a> has the bundle,
-        the exact buttons, and a live check that tells you whether GitHub is showing your repository yet.</p>
+      <p class="straight"><b>Straight talk:</b> everything below works on this page, right now — and this page
+        is live on the public web at <a href="https://free1be1-bot.github.io/black-box-agent/">free1be1-bot.github.io/black-box-agent</a>,
+        one link for every agent. Save a crawl to the <a href="#library">library</a> and it stays in this browser,
+        ready to reopen, copy or hand to any LLM. Nothing is uploaded, ever.</p>
     </div>
     <div class="webbox">
       <svg id="web" viewBox="-62 0 648 462" role="img" aria-label="Diagram of the spider at the center of twelve sources across Web 1.0, 2.0 and 3.0"></svg>
@@ -361,6 +361,8 @@
         <button class="btn alt" id="dlMd" type="button">Report .md</button>
         <button class="btn alt" id="dlHtml" type="button">Report .html</button>
         <button class="btn alt" id="dlJson" type="button">Data .json</button>
+        <button class="btn alt" id="saveLib" type="button">Save to library</button>
+        <button class="btn alt" id="shareLink" type="button">Copy share link</button>
         <span class="note-ok" id="copied"></span>
       </div>
     </div>
@@ -372,6 +374,26 @@
     </div>
 
     <div class="lanes" id="lanes"></div>
+  </section>
+
+  <!-- ================= LIBRARY / MEMORY ================= -->
+  <section class="band" id="library">
+    <div class="shead"><h2>One-link library</h2><span class="note">the axis of memory — stays in this browser</span></div>
+    <p class="sub">Every crawl you save lives here, on this device, under the same one link.
+      Search it, reopen the evidence pack, copy it into any LLM, or clear it out. Saved packs never
+      upload anywhere — clearing your browser data clears the library, so download anything precious.</p>
+    <div class="card">
+      <div class="field"><label for="libSearch">SEARCH YOUR LIBRARY</label>
+        <input id="libSearch" type="text" placeholder="e.g. lemon greenhouse" autocomplete="off" /></div>
+      <div class="doclist" id="libList"></div>
+      <p class="empty" id="libEmpty">library is empty — run the spider, then tap “Save to library”</p>
+      <div class="actions" style="margin-top:14px">
+        <button class="btn alt" id="libExport" type="button">Export library .json</button>
+        <button class="btn alt" id="libClear" type="button">Clear library</button>
+        <span class="note-ok" id="libOk"></span>
+      </div>
+      <div class="llmout" id="libView" style="margin-top:14px;min-height:0;display:none"></div>
+    </div>
   </section>
 
   <!-- ================= YOUR FILES ================= -->
@@ -503,12 +525,9 @@
     <div class="publish">
       <h2>Put it on the World Wide Web</h2>
       <p class="honest">Here's exactly where things stand, checked live rather than hoped for.
-        The repository <b>free1be1-bot/black-box-agent</b> was created while signed in, with a README and an MIT
-        license — a nameplate, not a website. When this page was built on December 21, GitHub's public API still
-        answered <b>404</b> for that account, which happens while a brand-new account sits in review, so the public
-        address does <b>not</b> work yet. The board below re-checks every time you open this page. If GitHub shows
-        you a different username when you're signed in, type it in — every button and address follows you.
-        <b>The bundle is the finished site</b>, and it's ready either way.</p>
+        The site is <b>live</b> at <b>free1be1-bot.github.io/black-box-agent</b> (verified December 21, 2026) —
+        that one link is the address you share with people and other agents. Uploading a newer bundle below
+        updates that same address; it never changes. The board re-checks GitHub every time you open this page.</p>
 
       <div class="repobar">
         <div class="field"><label for="ghUser">GITHUB USERNAME — AS IT APPEARS WHEN YOU'RE SIGNED IN</label>
@@ -525,7 +544,7 @@
           <div class="d">Eight files, one zip. The spider, your files, the LLM socket, the installable app shell and the Python version.</div></div>
         <div class="cell"><span class="k">3 · THE ADDRESS YOU'LL SEND</span>
           <div class="v" id="siteV">free1be1-bot.github.io/black-box-agent</div>
-          <div class="d" id="siteD">Becomes real the moment Pages is switched on. Up to ten minutes for the first publish.</div></div>
+          <div class="d" id="siteD">Live now. Uploading a newer bundle updates this same address within minutes.</div></div>
       </div>
 
       <div class="bigzip">
@@ -581,6 +600,8 @@
         <p>Any browser on any device, plus <span class="mono">spider.py</span> in any terminal.</p></div>
       <div><div class="when done">DONE — v0.2</div><h3>The LLM socket</h3>
         <p>Local Ollama or LM Studio, or any OpenAI-compatible API. Citations intact, key never saved.</p></div>
+      <div><div class="when done">DONE — v0.6</div><h3>Library + share links</h3>
+        <p>Saved crawls stay in your browser under one link; a share link reruns a crawl for any agent.</p></div>
       <div><div class="when done">DONE — v0.3</div><h3>Installable app</h3>
         <p>The bundle ships a manifest and service worker — home-screen icon, and the shell opens offline.</p></div>
       <div><div class="when">LATER — v1.0</div><h3>Native everywhere</h3>
@@ -589,7 +610,7 @@
   </section>
 
   <footer>
-    BLACK BOX AGENT v0.3 · MIT · surface web only, logins respected, dark web never<br>
+    BLACK BOX AGENT v0.6 · MIT · surface web only, logins respected, dark web never<br>
     Sources answer live from your browser. Your files and your key never leave the tab.<br>
     Built by <a href="https://blackboxsb.com" target="_blank" rel="noopener">Black Box</a> — know what you put in your body, and know where your answers came from.
   </footer>
@@ -1002,7 +1023,7 @@ function buildPack(run){
     p+="\n## Your files — searched in your own browser, never uploaded\n\n";
     run.mine.forEach(function(h){ p+="- ["+h.cite+"] **"+h.title+"** — "+h.desc+"\n"; });
   }
-  return p+"\n---\nGathered live by Black Box Agent v0.3 (MIT). Surface web only; logins respected.\n";
+  return p+"\n---\nGathered live by Black Box Agent v0.6 (MIT). Surface web only; logins respected.\n";
 }
 function renderHistory(){
   var h=$("#history");
@@ -1020,6 +1041,71 @@ function renderHistory(){
     h.appendChild(b);
   });
 }
+
+/* ================= library / memory (localStorage, this browser only) ================= */
+var LIB_KEY="black-box-agent-library-v1";
+function libLoad(){ try{ return JSON.parse(localStorage.getItem(LIB_KEY)||"[]"); }catch(e){ return []; } }
+function libStore(items){ try{ localStorage.setItem(LIB_KEY, JSON.stringify(items)); return true; }
+  catch(e){ $("#libOk").textContent="browser storage is full or blocked — export first"; return false; } }
+function renderLibrary(){
+  var q=($("#libSearch").value||"").toLowerCase(), items=libLoad(), list=$("#libList");
+  var shown=items.filter(function(it){ return !q || (it.q+" "+it.pack).toLowerCase().indexOf(q)>=0; });
+  $("#libEmpty").style.display = items.length ? "none" : "";
+  $("#libEmpty").textContent = items.length ? "" :
+    "library is empty — run the spider, then tap \u201cSave to library\u201d";
+  list.innerHTML = shown.map(function(it){
+    var i=items.indexOf(it);
+    return '<div class="doc"><span class="n">'+esc(trim(it.q,60))+'</span>'+
+      '<span class="s">'+esc(String(it.at).slice(0,10))+' · '+it.sources+' sources</span>'+
+      '<button type="button" data-lib-open="'+i+'">Open</button>'+
+      '<button type="button" data-lib-copy="'+i+'">Copy pack</button>'+
+      '<button type="button" data-lib-del="'+i+'">Remove</button></div>';
+  }).join("") || (items.length ? '<p class="empty">no saved crawl matches that search</p>' : "");
+  Array.prototype.forEach.call(list.querySelectorAll("[data-lib-open]"), function(b){
+    b.addEventListener("click", function(){
+      var it=libLoad()[+b.getAttribute("data-lib-open")]; if(!it) return;
+      var v=$("#libView"); v.style.display=""; v.textContent=it.pack;
+      v.scrollIntoView({behavior:"smooth", block:"nearest"});
+    });
+  });
+  Array.prototype.forEach.call(list.querySelectorAll("[data-lib-copy]"), function(b){
+    b.addEventListener("click", function(){
+      var it=libLoad()[+b.getAttribute("data-lib-copy")];
+      if(it) copyText(it.pack, $("#libOk"), "✓ pack copied — paste it into any LLM");
+    });
+  });
+  Array.prototype.forEach.call(list.querySelectorAll("[data-lib-del]"), function(b){
+    b.addEventListener("click", function(){
+      var items=libLoad(); items.splice(+b.getAttribute("data-lib-del"),1);
+      if(libStore(items)){ $("#libOk").textContent="removed"; renderLibrary(); }
+    });
+  });
+}
+$("#saveLib").addEventListener("click", function(){
+  var r=state.current; if(!r) return;
+  var items=libLoad();
+  items.unshift({q:r.q, at:r.at.toISOString(), sources:(r.pack.match(/^- \[\d+\]/gm)||[]).length, pack:r.pack});
+  items=items.slice(0,50);
+  if(libStore(items)){ $("#copied").textContent="✓ saved to your one-link library"; renderLibrary(); }
+});
+$("#shareLink").addEventListener("click", function(){
+  var r=state.current; if(!r) return;
+  var url=location.origin+location.pathname+"#q="+encodeURIComponent(r.q);
+  copyText(url, $("#copied"), "✓ share link copied — any agent opening it runs this crawl");
+});
+$("#libSearch").addEventListener("input", renderLibrary);
+$("#libExport").addEventListener("click", function(){
+  download("black-box-agent-library.json", JSON.stringify(libLoad(),null,2), "application/json");
+});
+$("#libClear").addEventListener("click", function(){
+  if(libStore([])){ $("#libView").style.display="none"; $("#libOk").textContent="library cleared"; renderLibrary(); }
+});
+renderLibrary();
+/* a shared link (#q=...) runs that crawl on open — one link, any agent */
+(function(){
+  var m=location.hash.match(/#q=([^&]+)/);
+  if(m){ var q=decodeURIComponent(m[1]); $("#q").value=q; crawl(q); }
+})();
 
 /* ================= controls ================= */
 Array.prototype.forEach.call(document.querySelectorAll("#laneCtl .tog"), function(b){
@@ -1062,7 +1148,7 @@ $("#dlMd").addEventListener("click", function(){
 $("#dlJson").addEventListener("click", function(){
   var r=state.current; if(!r) return;
   download("black-box-agent-"+slugQ()+".json", JSON.stringify({
-    agent:"Black Box Agent v0.3", question:r.q, keywords:r.k, gathered:r.at.toISOString(), seconds:+r.secs,
+    agent:"Black Box Agent v0.6", question:r.q, keywords:r.k, gathered:r.at.toISOString(), seconds:+r.secs,
     sources:SOURCES.map(function(s){ var x=r.results[s.id];
       return {name:s.name, web:LANES[s.lane].ver, lane:LANES[s.lane].title,
               status:!x?"off":x.error?"unreachable":x.hits.length?"ok":"empty",
@@ -1089,7 +1175,7 @@ $("#dlHtml").addEventListener("click", function(){
     "<style>body{background:#080807;color:#f2efe8;font-family:system-ui,sans-serif;max-width:760px;margin:40px auto;padding:0 20px;line-height:1.65}"+
     "a{color:#ff7a1a}h2{margin-top:38px;border-top:1px solid #28241d;padding-top:20px}li{margin:10px 0;color:#a49d90}"+
     ".m{color:#6d665a;font-family:monospace;font-size:13px}</style></head><body>"+
-    "<p class=\"m\">BLACK BOX AGENT v0.3 · "+esc(r.at.toString())+"</p><h1>"+esc(r.q)+"</h1>"+
+    "<p class=\"m\">BLACK BOX AGENT v0.6 · "+esc(r.at.toString())+"</p><h1>"+esc(r.q)+"</h1>"+
     "<p>"+esc($("#aLead").textContent)+"</p>"+body+
     "<p class=\"m\">Surface web only. Logins respected. Nothing invented.</p></body></html>\n", "text/html;charset=utf-8");
 });
@@ -1270,7 +1356,7 @@ var SW=[
 "/* Black Box Agent service worker.",
 "   The shell is cached so the app opens offline. Live sources are never",
 "   cached — an answer that's quietly a week old is worse than no answer. */",
-"var CACHE = 'black-box-agent-v0.3';",
+"var CACHE = 'black-box-agent-v0.6';",
 "var SHELL = ['./', './index.html', './icon.svg', './manifest.webmanifest'];",
 "self.addEventListener('install', function(e){",
 "  e.waitUntil(caches.open(CACHE).then(function(c){ return c.addAll(SHELL); }).then(function(){ return self.skipWaiting(); }));",
@@ -1362,6 +1448,7 @@ var README = [
 "",
 "- v0.2 — the LLM socket ✅",
 "- v0.3 — installable PWA ✅",
+"- v0.6 — one-link library, memory + share links ✅ (this bundle)",
 "- v1.0 — Tauri for Mac/Windows/Linux, Capacitor for the app stores",
 "",
 "## License",
