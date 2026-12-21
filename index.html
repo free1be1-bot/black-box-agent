@@ -503,7 +503,7 @@
     <div class="publish">
       <h2>Put it on the World Wide Web</h2>
       <p class="honest">Here's exactly where things stand, checked live rather than hoped for.
-        The repository <b>free1be1-code/black-box-agent</b> was created while signed in, with a README and an MIT
+        The repository <b>free1be1-bot/black-box-agent</b> was created while signed in, with a README and an MIT
         license — a nameplate, not a website. When this page was built on December 21, GitHub's public API still
         answered <b>404</b> for that account, which happens while a brand-new account sits in review, so the public
         address does <b>not</b> work yet. The board below re-checks every time you open this page. If GitHub shows
@@ -512,7 +512,7 @@
 
       <div class="repobar">
         <div class="field"><label for="ghUser">GITHUB USERNAME — AS IT APPEARS WHEN YOU'RE SIGNED IN</label>
-          <input id="ghUser" type="text" spellcheck="false" value="free1be1-code" /></div>
+          <input id="ghUser" type="text" spellcheck="false" value="free1be1-bot" /></div>
         <div class="field"><label for="ghRepo">REPOSITORY</label>
           <input id="ghRepo" type="text" spellcheck="false" value="black-box-agent" /></div>
         <button class="btn alt" id="applyRepo" type="button">Point the buttons here</button>
@@ -524,7 +524,7 @@
           <div class="v ok">Built and ready</div>
           <div class="d">Eight files, one zip. The spider, your files, the LLM socket, the installable app shell and the Python version.</div></div>
         <div class="cell"><span class="k">3 · THE ADDRESS YOU'LL SEND</span>
-          <div class="v" id="siteV">free1be1-code.github.io/black-box-agent</div>
+          <div class="v" id="siteV">free1be1-bot.github.io/black-box-agent</div>
           <div class="d" id="siteD">Becomes real the moment Pages is switched on. Up to ten minutes for the first publish.</div></div>
       </div>
 
@@ -548,10 +548,10 @@
         <li><div><b>Download the zip and unzip it</b>
           <p>Double-tap it in Downloads. You'll see eight files. That's the complete program — nothing to install, ever.</p></div></li>
         <li><div><b>Upload them to your repository</b>
-          <p>This button opens the upload screen for <code id="repoCode">free1be1-code/black-box-agent</code> directly, signed in as you.
+          <p>This button opens the upload screen for <code id="repoCode">free1be1-bot/black-box-agent</code> directly, signed in as you.
              Drag in all eight files, let it replace the old README, then tap <code>Commit changes</code>.</p>
-          <div class="actions"><a class="btn" id="uploadLink" href="https://github.com/free1be1-code/black-box-agent/upload/main" target="_blank" rel="noopener">Open the upload screen ↗</a>
-          <a class="btn alt" id="repoLink" href="https://github.com/free1be1-code/black-box-agent" target="_blank" rel="noopener">See the repository</a></div>
+          <div class="actions"><a class="btn" id="uploadLink" href="https://github.com/free1be1-bot/black-box-agent/upload/main" target="_blank" rel="noopener">Open the upload screen ↗</a>
+          <a class="btn alt" id="repoLink" href="https://github.com/free1be1-bot/black-box-agent" target="_blank" rel="noopener">See the repository</a></div>
           <p style="margin-top:12px"><b style="display:inline;font-size:14px">If that page 404s even while you're signed in</b> — the repository
              isn't there under that username. Don't fight it: create it fresh, free, no card. Name it
              <code id="repoNameCode">black-box-agent</code>, choose <code>Public</code>, tick
@@ -561,14 +561,14 @@
         <li><div><b>Switch on the free website</b>
           <p>Under Source pick <code>Deploy from a branch</code>, branch <code>main</code>, folder <code>/ (root)</code>, then
              <code>Save</code>. That one switch is the difference between code in a drawer and a site on the web.</p>
-          <div class="actions"><a class="btn" id="pagesLink" href="https://github.com/free1be1-code/black-box-agent/settings/pages" target="_blank" rel="noopener">Open Pages settings ↗</a></div></div></li>
+          <div class="actions"><a class="btn" id="pagesLink" href="https://github.com/free1be1-bot/black-box-agent/settings/pages" target="_blank" rel="noopener">Open Pages settings ↗</a></div></div></li>
         <li><div><b>Give it up to ten minutes</b>
           <p>GitHub's own docs say a first publish can take that long. Go make a lemonade. The spider isn't going anywhere.</p></div></li>
         <li><div><b>Send people the link</b>
-          <p><code id="siteCode">free1be1-code.github.io/black-box-agent</code> opens on any phone or computer on Earth, and visitors can
+          <p><code id="siteCode">free1be1-bot.github.io/black-box-agent</code> opens on any phone or computer on Earth, and visitors can
              add it to their home screen like an app. Official walkthrough if a screen looks different:
              <a href="https://docs.github.com/en/pages/getting-started-with-github-pages/creating-a-github-pages-site" target="_blank" rel="noopener">GitHub Pages docs</a>.</p>
-          <div class="actions"><a class="btn alt" id="siteLink" href="https://free1be1-code.github.io/black-box-agent/" target="_blank" rel="noopener">Try the address ↗</a></div></div></li>
+          <div class="actions"><a class="btn alt" id="siteLink" href="https://free1be1-bot.github.io/black-box-agent/" target="_blank" rel="noopener">Try the address ↗</a></div></div></li>
       </ol>
 
       <div class="warnbox"><b>One rule that protects you:</b> Public means everyone can read every file.
@@ -1204,7 +1204,7 @@ $("#llmDl").addEventListener("click", function(){
 
 /* ================= publish: live GitHub check ================= */
 function repoParts(){
-  var u=($("#ghUser").value||"").trim().replace(/[^A-Za-z0-9-]/g,"") || "free1be1-code";
+  var u=($("#ghUser").value||"").trim().replace(/[^A-Za-z0-9-]/g,"") || "free1be1-bot";
   var r=($("#ghRepo").value||"").trim().replace(/[^A-Za-z0-9._-]/g,"") || "black-box-agent";
   return {user:u, repo:r, full:u+"/"+r, site:"https://"+u+".github.io/"+r+"/"};
 }
@@ -1298,7 +1298,7 @@ var README = [
 "",
 "**One spider. Three webs. Cited answers.**",
 "",
-"Live site: https://free1be1-code.github.io/black-box-agent/",
+"Live site: https://free1be1-bot.github.io/black-box-agent/",
 "",
 "Black Box Agent routes a single question across Web 1.0 (static), Web 2.0",
 "(interactive) and Web 3.0 (semantic + decentralized) public sources in",
@@ -1451,7 +1451,7 @@ $("#dlZip").addEventListener("click", function(){
     {name:"sw.js", text:SW},
     {name:"icon.svg", text:ICON_SVG},
     {name:"spider.py", text:SPIDER_PY},
-    {name:"README.md", text:README.replace("https://free1be1-code.github.io/black-box-agent/", repoParts().site)},
+    {name:"README.md", text:README.replace("https://free1be1-bot.github.io/black-box-agent/", repoParts().site)},
     {name:"LICENSE", text:LICENSE},
     {name:".nojekyll", text:""}
   ]));
@@ -1461,7 +1461,7 @@ document.querySelectorAll("[data-dl]").forEach(function(b){
   b.addEventListener("click", function(){
     var k=b.getAttribute("data-dl");
     if(k==="spider") download("spider.py", SPIDER_PY);
-    else if(k==="readme") download("README.md", README.replace("https://free1be1-code.github.io/black-box-agent/", repoParts().site));
+    else if(k==="readme") download("README.md", README.replace("https://free1be1-bot.github.io/black-box-agent/", repoParts().site));
     else if(k==="license") download("LICENSE", LICENSE);
     else download("index.html", siteHTML(), "text/html;charset=utf-8");
   });
