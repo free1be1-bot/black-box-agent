@@ -289,10 +289,10 @@
     </g>
   </svg>
   <div class="wordmark">BLACK BOX <span>AGENT</span></div>
-  <span class="ver">v0.6 · <b>working</b> · $0 · MIT</span>
+  <span class="ver">v0.7 · <b>working</b> · $0 · MIT</span>
   <div class="navlinks">
     <a href="#spider">Spider</a><a href="#library">Library</a><a href="#files">Your files</a><a href="#llm">LLM socket</a>
-    <a href="#webs">The webs</a><a class="go" href="#publish">Publish</a>
+    <a href="#webs">The webs</a><a href="#vpn">VPN</a><a href="#users">Users</a><a class="go" href="#publish">Publish</a>
   </div>
 </div></nav>
 
@@ -311,6 +311,7 @@
         <div><b>1</b><span>FILE = THE SITE</span></div>
         <div><b>$0</b><span>FOREVER, MIT</span></div>
       </div>
+      <p class="straight" id="counterLine">📊 Counting users…</p>
       <p class="straight"><b>Straight talk:</b> everything below works on this page, right now — and this page
         is live on the public web at <a href="https://free1be1-bot.github.io/black-box-agent/">free1be1-bot.github.io/black-box-agent</a>,
         one link for every agent. Save a crawl to the <a href="#library">library</a> and it stays in this browser,
@@ -521,6 +522,39 @@
   </section>
 
   <!-- ================= PUBLISH ================= -->
+
+  <!-- ================= VPN ================= -->
+  <section class="band" id="vpn">
+    <div class="shead"><h2>Black Box VPN</h2><span class="note">WireGuard · open source · your server, your keys</span></div>
+    <p class="straight"><b>Straight talk:</b> a VPN cannot live on GitHub Pages — Pages only serves files.
+      The VPN module in this bundle (<span class="mono">vpn/</span>) runs on a server <b>you</b> control:
+      a free-tier cloud box or a home PC. No logging, keys never leave your machines, $0 software (MIT/GPL parts stay theirs).</p>
+    <ol class="steps">
+      <li><div><b>Pick a free server</b><p>Oracle Cloud Always Free, or any spare home computer. Open UDP port 51820.</p></div></li>
+      <li><div><b>Run one command</b><p><span class="mono">cd vpn &amp;&amp; docker compose up -d</span> — wg-easy starts WireGuard with a web admin.</p></div></li>
+      <li><div><b>Add your phone / PC</b><p>In the admin page, create a client, scan its QR with the free WireGuard app. Done — tunnel on.</p></div></li>
+    </ol>
+    <h3>Build a client config by hand</h3>
+    <p class="small">Paste keys from your server. This form runs in your browser only — nothing is sent anywhere.</p>
+    <div class="row" style="flex-wrap:wrap;gap:8px">
+      <input id="vpnEndpoint" type="text" placeholder="Server address:51820" aria-label="Server endpoint" style="flex:1;min-width:180px">
+      <input id="vpnServerKey" type="text" placeholder="Server public key" aria-label="Server public key" style="flex:1;min-width:180px">
+      <input id="vpnClientKey" type="text" placeholder="Client private key" aria-label="Client private key" style="flex:1;min-width:180px">
+      <input id="vpnClientIp" type="text" value="10.8.0.2/32" aria-label="Client tunnel IP" style="width:130px">
+      <button class="btn hot" id="vpnDl" type="button">Download .conf</button>
+    </div>
+    <p class="note-ok" id="vpnMsg"></p>
+  </section>
+
+  <!-- ================= USERS ================= -->
+  <section class="band" id="users">
+    <div class="shead"><h2>How many users?</h2><span class="note">free counter · no account · no cookies</span></div>
+    <p class="straight" id="usersLine">Counting…</p>
+    <p class="small">Honest limits: a visit is not a person — refreshes and bots count too.
+      Counting starts when v0.7 is live on the public link; previews only read the numbers so checking your own project never inflates them.
+      GitHub's own unique-visitor traffic lives in the repo under Insights → Traffic.</p>
+  </section>
+
   <section class="band" id="publish">
     <div class="publish">
       <h2>Put it on the World Wide Web</h2>
@@ -604,13 +638,15 @@
         <p>Saved crawls stay in your browser under one link; a share link reruns a crawl for any agent.</p></div>
       <div><div class="when done">DONE — v0.3</div><h3>Installable app</h3>
         <p>The bundle ships a manifest and service worker — home-screen icon, and the shell opens offline.</p></div>
+      <div><div class="when done">DONE — v0.7</div><h3>VPN + user counter</h3>
+        <p>WireGuard module in <span class="mono">vpn/</span> (your server, your keys) and a free live visit/crawl counter.</p></div>
       <div><div class="when">LATER — v1.0</div><h3>Native everywhere</h3>
         <p>Tauri for Mac, Windows and Linux; Capacitor for the app stores. Apple's $99 a year stays deferred.</p></div>
     </div>
   </section>
 
   <footer>
-    BLACK BOX AGENT v0.6 · MIT · surface web only, logins respected, dark web never<br>
+    BLACK BOX AGENT v0.7 · MIT · surface web only, logins respected, dark web never<br>
     Sources answer live from your browser. Your files and your key never leave the tab.<br>
     Built by <a href="https://blackboxsb.com" target="_blank" rel="noopener">Black Box</a> — know what you put in your body, and know where your answers came from.
   </footer>
@@ -926,6 +962,7 @@ function crawl(q){
     $("#log").innerHTML=""; log('<span class="warn">○</span> Every lane is switched off. Turn at least one web back on.');
     return;
   }
+  if(window.__bbCount) window.__bbCount("crawls");
   var btn=$("#crawlBtn"); btn.disabled=true; btn.textContent="Spider's out…";
   $("#log").innerHTML=""; $("#answer").classList.remove("on"); $("#copied").textContent="";
   $("#minerow").classList.remove("on");
@@ -1023,7 +1060,7 @@ function buildPack(run){
     p+="\n## Your files — searched in your own browser, never uploaded\n\n";
     run.mine.forEach(function(h){ p+="- ["+h.cite+"] **"+h.title+"** — "+h.desc+"\n"; });
   }
-  return p+"\n---\nGathered live by Black Box Agent v0.6 (MIT). Surface web only; logins respected.\n";
+  return p+"\n---\nGathered live by Black Box Agent v0.7 (MIT). Surface web only; logins respected.\n";
 }
 function renderHistory(){
   var h=$("#history");
@@ -1148,7 +1185,7 @@ $("#dlMd").addEventListener("click", function(){
 $("#dlJson").addEventListener("click", function(){
   var r=state.current; if(!r) return;
   download("black-box-agent-"+slugQ()+".json", JSON.stringify({
-    agent:"Black Box Agent v0.6", question:r.q, keywords:r.k, gathered:r.at.toISOString(), seconds:+r.secs,
+    agent:"Black Box Agent v0.7", question:r.q, keywords:r.k, gathered:r.at.toISOString(), seconds:+r.secs,
     sources:SOURCES.map(function(s){ var x=r.results[s.id];
       return {name:s.name, web:LANES[s.lane].ver, lane:LANES[s.lane].title,
               status:!x?"off":x.error?"unreachable":x.hits.length?"ok":"empty",
@@ -1175,7 +1212,7 @@ $("#dlHtml").addEventListener("click", function(){
     "<style>body{background:#080807;color:#f2efe8;font-family:system-ui,sans-serif;max-width:760px;margin:40px auto;padding:0 20px;line-height:1.65}"+
     "a{color:#ff7a1a}h2{margin-top:38px;border-top:1px solid #28241d;padding-top:20px}li{margin:10px 0;color:#a49d90}"+
     ".m{color:#6d665a;font-family:monospace;font-size:13px}</style></head><body>"+
-    "<p class=\"m\">BLACK BOX AGENT v0.6 · "+esc(r.at.toString())+"</p><h1>"+esc(r.q)+"</h1>"+
+    "<p class=\"m\">BLACK BOX AGENT v0.7 · "+esc(r.at.toString())+"</p><h1>"+esc(r.q)+"</h1>"+
     "<p>"+esc($("#aLead").textContent)+"</p>"+body+
     "<p class=\"m\">Surface web only. Logins respected. Nothing invented.</p></body></html>\n", "text/html;charset=utf-8");
 });
@@ -1356,7 +1393,7 @@ var SW=[
 "/* Black Box Agent service worker.",
 "   The shell is cached so the app opens offline. Live sources are never",
 "   cached — an answer that's quietly a week old is worse than no answer. */",
-"var CACHE = 'black-box-agent-v0.6';",
+"var CACHE = 'black-box-agent-v0.7';",
 "var SHELL = ['./', './index.html', './icon.svg', './manifest.webmanifest'];",
 "self.addEventListener('install', function(e){",
 "  e.waitUntil(caches.open(CACHE).then(function(c){ return c.addAll(SHELL); }).then(function(){ return self.skipWaiting(); }));",
@@ -1565,6 +1602,45 @@ $("#llmOut").innerHTML='<div class="ph">NO MODEL ANSWER YET<br><br>'+
   b.addEventListener("click", function(){ $("#q").value=s; crawl(s); });
   $("#chips").appendChild(b);
 });
+
+/* ================= v0.7 counter + VPN ================= */
+(function(){
+  var NS="blackboxsb-black-box-agent", API="https://abacus.jasoncameron.dev";
+  var live = /(^|\.)github\.io$/.test(location.hostname);
+  function get(key){ return fetch(API+"/get/"+NS+"/"+key).then(function(r){ return r.ok?r.json():{value:0}; })
+    .then(function(j){ return (j&&typeof j.value==="number")?j.value:0; }).catch(function(){ return null; }); }
+  function hit(key){ return fetch(API+"/hit/"+NS+"/"+key).then(function(r){ return r.json(); })
+    .then(function(j){ return (j&&typeof j.value==="number")?j.value:null; }).catch(function(){ return null; }); }
+  var visits=null, crawls=null;
+  function paint(){
+    var v = visits==null?"—":visits, c = crawls==null?"—":crawls;
+    var t = "📊 "+v+" visits · "+c+" crawls sent"+(live?"":" (preview — reading only, not counting you)");
+    var a=$("#counterLine"), b=$("#usersLine");
+    if(a) a.textContent=t; if(b) b.textContent=t;
+  }
+  window.__bbCount=function(key){
+    if(!live) return;
+    hit(key).then(function(n){ if(n!=null){ if(key==="crawls") crawls=n; else visits=n; paint(); } });
+  };
+  if(live){ hit("visits").then(function(n){ visits=n; paint(); }); }
+  else { get("visits").then(function(n){ visits=n; paint(); }); }
+  get("crawls").then(function(n){ crawls=n; paint(); });
+  paint();
+
+  var dl=$("#vpnDl");
+  if(dl) dl.addEventListener("click", function(){
+    var ep=$("#vpnEndpoint").value.trim(), sk=$("#vpnServerKey").value.trim(),
+        ck=$("#vpnClientKey").value.trim(), ip=$("#vpnClientIp").value.trim()||"10.8.0.2/32";
+    var msg=$("#vpnMsg");
+    if(!ep||!sk||!ck){ msg.textContent="Fill server address, server public key, and client private key first."; return; }
+    var conf="[Interface]\nPrivateKey = "+ck+"\nAddress = "+ip+"\nDNS = 1.1.1.1\n\n"+
+      "[Peer]\nPublicKey = "+sk+"\nEndpoint = "+ep+"\nAllowedIPs = 0.0.0.0/0, ::/0\nPersistentKeepalive = 25\n";
+    var a=document.createElement("a");
+    a.href=URL.createObjectURL(new Blob([conf],{type:"text/plain"}));
+    a.download="black-box-vpn.conf"; a.click(); URL.revokeObjectURL(a.href);
+    msg.textContent="✓ black-box-vpn.conf downloaded — import it in the WireGuard app. Your keys never left this tab.";
+  });
+})();
 </script>
 </body>
 </html>

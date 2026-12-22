@@ -1,0 +1,4 @@
+# Black Box Agent v0.8
+Spider/LLM router across Web 1.0/2.0/3.0 + agent lane. HF Hub/Datasets/Spaces lane (public API, no key).
+Agent hub: local API 127.0.0.1:8765, email outbox queue (owner sends), hash-chained shared memory exportable in one link.
+Live: https://free1be1-bot.github.io/black-box-agent/
